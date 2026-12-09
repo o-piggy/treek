@@ -51,6 +51,16 @@ async function Sidebar() {
         return (
           <div key={group}>
             <p className="mb-1 px-2 text-xs font-semibold uppercase text-slate-400">{group}</p>
+            {group === "Penjualan" && (
+              <Link href="/penjualan/new" className="block rounded px-2 py-1.5 font-medium text-blue-700 hover:bg-blue-50">
+                + Penjualan Baru
+              </Link>
+            )}
+            {group === "Pengawasan" && user.role === "owner" && (
+              <Link href="/pengguna" className="block rounded px-2 py-1.5 hover:bg-slate-100">
+                Pengguna
+              </Link>
+            )}
             {items.map((r) => (
               <Link key={r.slug} href={`/${r.slug}`} className="block rounded px-2 py-1.5 hover:bg-slate-100">
                 {r.title}

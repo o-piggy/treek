@@ -35,6 +35,8 @@ export type Resource = {
   orderBy?: string;
   roles?: Role[]; // kosong = semua staf
   readOnly?: boolean; // tidak bisa tambah/edit/hapus
+  noCreate?: boolean; // tidak bisa tambah dari menu ini (dibuat dari tempat lain)
+  noDelete?: boolean; // tidak bisa dihapus dari menu ini
   lockReason?: (row: Row) => string | null;
   note?: string;
 };
@@ -42,15 +44,17 @@ export type Resource = {
 export type Row = Record<string, unknown> & { id: number | string };
 
 // ---------- Enum (sama dengan database) ----------
+// Catatan: fitur leasing disembunyikan dari aplikasi (tabel `leasing`, kolom
+// `transaksi.leasing_id`, dan nilai enum 'pencairan_leasing' tetap ada di database).
 const transmisi = ["manual", "matic"];
 const sumberKendaraan = ["beli", "trade_in", "titipan"];
 const statusKendaraan = ["tersedia", "booking", "terjual", "maintenance"];
 const statusBpkb = ["ada", "di_leasing", "proses"];
-const metodeBayar = ["cash", "transfer", "kredit"];
+const metodeBayar = ["transfer"]; // hanya transfer; enum database tetap cash|transfer|kredit
 const statusTransaksi = ["booking", "lunas", "batal"];
-const jenisPembayaran = ["dp", "cicilan", "pelunasan", "pencairan_leasing"];
+const jenisPembayaran = ["dp", "cicilan", "pelunasan"];
 const statusApproval = ["menunggu", "disetujui", "ditolak"];
-const jenisSupplier = ["perorangan", "dealer", "lelang", "lainnya"];
+const jabatan = ["owner", "admin", "sales", "mekanik", "lainnya"];
 const kategoriPengeluaran = ["gaji", "sewa", "listrik_air", "iklan", "operasional", "lainnya"];
 
 // ---------- Label untuk dropdown relasi ----------
@@ -62,8 +66,7 @@ export const refLabels: Record<string, { select: string; format: (r: Row) => str
   customer: { select: "id, nama", format: (r) => String(r.nama) },
   sales: { select: "id, nama", format: (r) => String(r.nama) },
   mekanik: { select: "id, nama", format: (r) => String(r.nama) },
-  supplier: { select: "id, nama", format: (r) => String(r.nama) },
-  leasing: { select: "id, nama", format: (r) => String(r.nama) },
+  karyawan: { select: "id, nama, jabatan", format: (r) => `${r.nama} (${r.jabatan})` },
   transaksi: { select: "id, tanggal", format: (r) => `#${r.id} · ${r.tanggal}` },
 };
 
@@ -84,7 +87,6 @@ export const resources: Resource[] = [
       { name: "no_rangka", label: "No. Rangka", type: "text", required: true },
       { name: "no_mesin", label: "No. Mesin", type: "text", required: true },
       { name: "sumber", label: "Sumber", type: "select", options: sumberKendaraan, required: true, list: true },
-      { name: "supplier_id", label: "Supplier", type: "ref", ref: "supplier", help: "Kosongkan untuk mobil trade-in / titipan" },
       { name: "status", label: "Status", type: "select", options: statusKendaraan, required: true, list: true },
       { name: "modal", label: "Modal", type: "money", required: true, list: true },
       { name: "harga_jual", label: "Harga Jual", type: "money", list: true },
@@ -127,19 +129,18 @@ export const resources: Resource[] = [
       { name: "harga_jual", label: "Harga Jual", type: "money", required: true, list: true },
       { name: "komisi", label: "Komisi", type: "money" },
       { name: "metode", label: "Metode", type: "select", options: metodeBayar, required: true, list: true },
-      { name: "leasing_id", label: "Leasing", type: "ref", ref: "leasing", help: "Isi jika metode kredit" },
       { name: "status", label: "Status", type: "select", options: statusTransaksi, required: true, list: true },
       { name: "bukti_transaksi", label: "Bukti Transaksi", type: "file" },
     ],
   },
   {
-    slug: "trade_in",
-    title: "Trade-in",
+    slug: "tukar_tambah",
+    title: "Tukar Tambah",
     group: "Penjualan",
     note: "Masukkan dulu mobil customer ke Stok Kendaraan (sumber = trade_in), lalu hubungkan di sini.",
     fields: [
       { name: "transaksi_id", label: "Transaksi", type: "ref", ref: "transaksi", required: true, list: true },
-      { name: "inventory_id", label: "Mobil Trade-in", type: "ref", ref: "inventory", required: true, list: true },
+      { name: "inventory_id", label: "Mobil Tukar Tambah", type: "ref", ref: "inventory", required: true, list: true },
       { name: "appraisal", label: "Nilai Appraisal", type: "money", required: true, list: true },
       { name: "notes", label: "Catatan", type: "textarea" },
     ],
@@ -168,6 +169,7 @@ export const resources: Resource[] = [
       { name: "kategori", label: "Kategori", type: "select", options: kategoriPengeluaran, required: true, list: true },
       { name: "deskripsi", label: "Deskripsi", type: "text", required: true, list: true },
       { name: "jumlah", label: "Jumlah", type: "money", required: true, list: true },
+      { name: "karyawan_id", label: "Karyawan", type: "ref", ref: "karyawan", list: true, help: "Isi jika pengeluaran ini gaji / biaya untuk karyawan tertentu" },
       { name: "metode", label: "Metode", type: "select", options: metodeBayar, required: true, list: true },
       { name: "bukti", label: "Bukti", type: "file", list: true },
     ],
@@ -187,9 +189,32 @@ export const resources: Resource[] = [
     slug: "sales",
     title: "Sales",
     group: "Master",
+    noCreate: true,
+    noDelete: true,
+    note: "Sales adalah karyawan berrole sales. Data sales dibuat otomatis saat karyawan sales ditambahkan di menu Karyawan & Akun.",
     fields: [
       { name: "nama", label: "Nama", type: "text", required: true, list: true },
       { name: "whatsapp", label: "WhatsApp", type: "text", required: true, list: true },
+      { name: "karyawan_id", label: "Karyawan", type: "ref", ref: "karyawan", list: true, help: "Hubungkan ke data karyawan (satu karyawan hanya untuk satu sales)" },
+      { name: "aktif", label: "Aktif", type: "boolean", list: true },
+    ],
+  },
+  {
+    slug: "karyawan",
+    title: "Karyawan",
+    group: "Master",
+    roles: ["owner", "admin"],
+    noCreate: true,
+    noDelete: true,
+    note: "Setiap karyawan wajib punya akun login (uid). Karyawan baru ditambahkan owner lewat menu Karyawan & Akun. Data gaji bersifat sensitif: hanya owner dan admin yang bisa melihat.",
+    fields: [
+      { name: "nama", label: "Nama", type: "text", required: true, list: true },
+      { name: "jabatan", label: "Jabatan", type: "select", options: jabatan, required: true, list: true },
+      { name: "no_hp", label: "No. HP", type: "text", list: true },
+      { name: "nik", label: "NIK", type: "text" },
+      { name: "alamat", label: "Alamat", type: "textarea" },
+      { name: "tanggal_masuk", label: "Tanggal Masuk", type: "date", list: true },
+      { name: "gaji_pokok", label: "Gaji Pokok", type: "money", list: true },
       { name: "aktif", label: "Aktif", type: "boolean", list: true },
     ],
   },
@@ -202,30 +227,6 @@ export const resources: Resource[] = [
       { name: "kategori", label: "Kategori", type: "text", required: true, list: true, help: "Mis. bengkel luar, mesin, body & cat" },
       { name: "no_hp", label: "No. HP", type: "text", list: true },
       { name: "alamat", label: "Alamat", type: "textarea" },
-    ],
-  },
-  {
-    slug: "supplier",
-    title: "Supplier",
-    group: "Master",
-    roles: ["owner", "admin"],
-    fields: [
-      { name: "nama", label: "Nama", type: "text", required: true, list: true },
-      { name: "jenis", label: "Jenis", type: "select", options: jenisSupplier, required: true, list: true },
-      { name: "no_hp", label: "No. HP", type: "text", list: true },
-      { name: "alamat", label: "Alamat", type: "textarea" },
-      { name: "aktif", label: "Aktif", type: "boolean", list: true },
-    ],
-  },
-  {
-    slug: "leasing",
-    title: "Leasing",
-    group: "Master",
-    fields: [
-      { name: "nama", label: "Nama", type: "text", required: true, list: true },
-      { name: "kontak", label: "Kontak", type: "text", list: true },
-      { name: "no_hp", label: "No. HP", type: "text", list: true },
-      { name: "aktif", label: "Aktif", type: "boolean", list: true },
     ],
   },
   {

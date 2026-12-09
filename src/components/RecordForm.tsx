@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { MoneyInput } from "@/components/MoneyInput";
 import type { Field } from "@/lib/resources";
 import type { Option } from "@/lib/data";
 import type { FormState } from "@/app/(app)/[resource]/actions";
@@ -68,18 +69,12 @@ function FieldInput({ field, value, options }: { field: Field; value: unknown; o
     case "textarea":
       return <textarea id={field.name} name={field.name} defaultValue={str} rows={3} className={inputClass} />;
 
-    case "number":
     case "money":
+      return <MoneyInput name={field.name} defaultValue={str} className={inputClass} />;
+
+    case "number":
       return (
-        <input
-          id={field.name}
-          name={field.name}
-          type="number"
-          step={field.type === "money" ? "1000" : "1"}
-          min="0"
-          defaultValue={str}
-          className={inputClass}
-        />
+        <input id={field.name} name={field.name} type="number" step="1" min="0" defaultValue={str} className={inputClass} />
       );
 
     case "date":

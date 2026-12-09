@@ -1,0 +1,152 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export type PenggunaState = { error?: string; ok?: string } | undefined;
+
+const ROLES = ["owner", "admin", "sales", "karyawan"];
+const JABATAN: Record<string, string> = { owner: "owner", admin: "admin", sales: "sales", karyawan: "lainnya" };
+const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
+const orNull = (v: string) => (v === "" ? null : v);
+
+async function ownerSaja() {
+  const user = await getCurrentUser();
+  return user?.role === "owner" ? user : null;
+}
+
+/**
+ * Setiap orang = karyawan + akun login (uid) + profil (role).
+ * Urutan: akun login -> karyawan -> profil -> (jika sales) baris sales.
+ * Gagal di tahap mana pun membatalkan tahap sebelumnya.
+ */
+export async function buatPengguna(_prev: PenggunaState, formData: FormData): Promise<PenggunaState> {
+  if (!(await ownerSaja())) return { error: "Hanya owner yang bisa menambah karyawan." };
+
+  const email = text(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const nama = text(formData, "nama");
+  const role = text(formData, "role");
+  const noHp = text(formData, "no_hp");
+
+  if (!email || !nama) return { error: "Email dan nama wajib diisi." };
+  if (!ROLES.includes(role)) return { error: "Role tidak valid." };
+  if (password.length < 8) return { error: "Password minimal 8 karakter." };
+  if (role === "sales" && !noHp) return { error: "No. HP/WhatsApp wajib diisi untuk sales." };
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+
+  const { data: created, error: authError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (authError || !created.user) return { error: authError?.message ?? "Gagal membuat akun login." };
+  const uid = created.user.id;
+
+  const batal = async (pesan: string, karyawanDibuat?: number) => {
+    if (karyawanDibuat) await admin.from("karyawan").delete().eq("id", karyawanDibuat);
+    await admin.auth.admin.deleteUser(uid);
+    return { error: `${pesan} Semua perubahan dibatalkan.` };
+  };
+
+  const { data: k, error: kError } = await admin
+    .from("karyawan")
+    .insert({
+      nama,
+      jabatan: JABATAN[role],
+      user_id: uid,
+      no_hp: orNull(noHp),
+      nik: orNull(text(formData, "nik")),
+      alamat: orNull(text(formData, "alamat")),
+      tanggal_masuk: orNull(text(formData, "tanggal_masuk")) ?? undefined,
+      gaji_pokok: orNull(text(formData, "gaji_pokok")),
+    })
+    .select("id")
+    .single();
+  if (kError || !k) return batal(`Data karyawan gagal dibuat: ${kError?.message}.`);
+
+  const { error: pError } = await admin.from("profiles").insert({ id: uid, nama, role, karyawan_id: k.id });
+  if (pError) return batal(`Profil gagal dibuat: ${pError.message}.`, k.id);
+
+  if (role === "sales") {
+    const { error: sError } = await admin
+      .from("sales")
+      .insert({ nama, whatsapp: noHp, karyawan_id: k.id });
+    if (sError) {
+      await admin.from("profiles").delete().eq("id", uid);
+      return batal(`Data sales gagal dibuat: ${sError.message}.`, k.id);
+    }
+  }
+
+  revalidatePath("/pengguna");
+  revalidatePath("/karyawan");
+  return { ok: `${nama} (${email}) berhasil ditambahkan sebagai ${role}.` };
+}
+
+export async function ubahPengguna(id: string, formData: FormData) {
+  const owner = await ownerSaja();
+  if (!owner) redirect(`/pengguna?error=${encodeURIComponent("Tidak diizinkan.")}`);
+
+  const role = text(formData, "role");
+  const nama = text(formData, "nama");
+  if (!ROLES.includes(role)) redirect(`/pengguna?error=${encodeURIComponent("Role tidak valid.")}`);
+  if (id === owner.id && role !== "owner") {
+    redirect(`/pengguna?error=${encodeURIComponent("Anda tidak bisa menurunkan role akun sendiri.")}`);
+  }
+
+  const admin = createAdminClient();
+  const { data: profil } = await admin.from("profiles").select("role, karyawan_id").eq("id", id).single();
+  if (!profil) redirect(`/pengguna?error=${encodeURIComponent("Profil tidak ditemukan.")}`);
+
+  let error = (await admin.from("profiles").update({ nama, role }).eq("id", id)).error;
+
+  if (!error) {
+    const patch: Record<string, string> = { nama };
+    if (role !== profil.role) patch.jabatan = JABATAN[role];
+    error = (await admin.from("karyawan").update(patch).eq("id", profil.karyawan_id)).error;
+  }
+
+  // role berubah jadi sales: pastikan ada baris sales untuk karyawan ini
+  if (!error && role === "sales") {
+    const { data: ada } = await admin.from("sales").select("id").eq("karyawan_id", profil.karyawan_id).maybeSingle();
+    if (!ada) {
+      const { data: k } = await admin.from("karyawan").select("no_hp").eq("id", profil.karyawan_id).single();
+      error = (
+        await admin.from("sales").insert({ nama, whatsapp: k?.no_hp ?? "-", karyawan_id: profil.karyawan_id })
+      ).error;
+    }
+  }
+
+  revalidatePath("/pengguna");
+  revalidatePath("/karyawan");
+  redirect(error ? `/pengguna?error=${encodeURIComponent(error.message)}` : "/pengguna");
+}
+
+export async function setAktif(id: string, aktif: boolean) {
+  const owner = await ownerSaja();
+  if (!owner) redirect(`/pengguna?error=${encodeURIComponent("Tidak diizinkan.")}`);
+  if (id === owner.id) {
+    redirect(`/pengguna?error=${encodeURIComponent("Anda tidak bisa menonaktifkan akun sendiri.")}`);
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(id, {
+    ban_duration: aktif ? "none" : "876000h",
+  });
+  if (!error) {
+    const { data: profil } = await admin.from("profiles").select("karyawan_id").eq("id", id).single();
+    if (profil) await admin.from("karyawan").update({ aktif }).eq("id", profil.karyawan_id);
+  }
+
+  revalidatePath("/pengguna");
+  revalidatePath("/karyawan");
+  redirect(error ? `/pengguna?error=${encodeURIComponent(error.message)}` : "/pengguna");
+}

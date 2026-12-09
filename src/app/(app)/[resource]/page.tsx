@@ -42,7 +42,7 @@ export default async function ListPage({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{resource.title}</h1>
-        {!resource.readOnly && (
+        {!resource.readOnly && !resource.noCreate && (
           <Link href={`/${slug}/new`} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
             + Tambah
           </Link>
@@ -94,11 +94,11 @@ export default async function ListPage({
                           <Link href={`/${slug}/${row.id}`} className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
                             Edit
                           </Link>
-                          <form action={deleteRecord.bind(null, slug, String(row.id))}>
+                          {!resource.noDelete && (<form action={deleteRecord.bind(null, slug, String(row.id))}>
                             <button className="rounded border border-red-300 px-2 py-1 text-xs text-red-600 hover:bg-red-50">
                               Hapus
                             </button>
-                          </form>
+                          </form>)}
                         </div>
                       )}
                     </td>

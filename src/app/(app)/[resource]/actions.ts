@@ -24,6 +24,8 @@ export async function saveRecord(
     return { error: "Tidak diizinkan." };
   }
 
+  if (id === null && resource.noCreate) return { error: "Data ini dibuat dari menu lain (lihat catatan di halaman)." };
+
   const supabase = await createClient();
   const isNew = id === null;
   const payload: Record<string, unknown> = {};
@@ -82,6 +84,8 @@ export async function deleteRecord(slug: string, id: string) {
   if (!resource || resource.readOnly || !user || !canAccess(resource, user.role)) {
     redirect(`/${slug}?error=${encodeURIComponent("Tidak diizinkan.")}`);
   }
+
+  if (resource.noDelete) redirect(`/${slug}?error=${encodeURIComponent("Data ini tidak bisa dihapus dari menu ini.")}`);
 
   const supabase = await createClient();
   const { data, error } = await supabase.from(slug).delete().eq("id", id).select("id");

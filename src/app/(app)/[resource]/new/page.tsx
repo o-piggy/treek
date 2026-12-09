@@ -8,7 +8,7 @@ import { saveRecord } from "../actions";
 export default async function NewPage({ params }: { params: Promise<{ resource: string }> }) {
   const { resource: slug } = await params;
   const resource = getResource(slug);
-  if (!resource || resource.readOnly) notFound();
+  if (!resource || resource.readOnly || resource.noCreate) notFound();
 
   const user = await getCurrentUser();
   if (!canAccess(resource, user?.role ?? null)) notFound();

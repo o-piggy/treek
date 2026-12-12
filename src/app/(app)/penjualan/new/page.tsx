@@ -16,7 +16,7 @@ export default async function PenjualanBaruPage() {
         Satu form untuk penjualan dan tukar tambah. Jika ada tukar tambah, mobil lama otomatis masuk stok,
         transaksi dibuat, dan statusnya terhubung dalam sekali simpan.
       </p>
-      <div className="rounded-lg border border-slate-200 bg-white p-6">
+      <div className="rounded-lg border border-slate-200 bg-surface p-6">
         <PenjualanForm
           mobil={(mobil.data ?? []).map((m) => ({
             id: m.id,

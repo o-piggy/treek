@@ -56,7 +56,7 @@ export default async function ListPage({
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
             <tr>
@@ -135,14 +135,14 @@ function Cell({
       return <>{refLabel(field, value)}</>;
     case "file":
       return (
-        <a href={`/api/file?path=${encodeURIComponent(String(value))}`} target="_blank" className="text-blue-600 underline">
+        <a href={`/api/file?path=${encodeURIComponent(String(value))}`} target="_blank" className="text-link underline">
           Lihat
         </a>
       );
     case "json":
       return (
         <details>
-          <summary className="cursor-pointer text-blue-600">lihat</summary>
+          <summary className="cursor-pointer text-link">lihat</summary>
           <pre className="max-w-md overflow-x-auto whitespace-pre-wrap text-xs">{JSON.stringify(value, null, 2)}</pre>
         </details>
       );

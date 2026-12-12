@@ -4,7 +4,7 @@ import { adminKeyTersedia, createAdminClient } from "@/lib/supabase/admin";
 import { BuatPenggunaForm } from "./BuatPenggunaForm";
 import { setAktif, ubahPengguna } from "./actions";
 
-const input = "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm";
+const input = "rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm";
 
 export default async function PenggunaPage({
   searchParams,
@@ -53,12 +53,12 @@ export default async function PenggunaPage({
         <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>
       )}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-6">
+      <section className="rounded-lg border border-slate-200 bg-surface p-6">
         <h2 className="mb-4 text-lg font-medium">Tambah karyawan</h2>
         <BuatPenggunaForm disabled={!keyAda} />
       </section>
 
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
             <tr>

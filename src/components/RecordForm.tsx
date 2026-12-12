@@ -17,7 +17,7 @@ type Props = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100";
+  "w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100";
 
 export function RecordForm({ action, fields, values = {}, refOptions, cancelHref, disabled }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined);
@@ -113,7 +113,7 @@ function FieldInput({ field, value, options }: { field: Field; value: unknown; o
       return (
         <div className="space-y-1">
           {str && (
-            <a href={`/api/file?path=${encodeURIComponent(str)}`} target="_blank" className="text-xs text-blue-600 underline">
+            <a href={`/api/file?path=${encodeURIComponent(str)}`} target="_blank" className="text-xs text-link underline">
               Lihat file saat ini
             </a>
           )}

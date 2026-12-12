@@ -2,13 +2,17 @@
 
 import { useActionState } from "react";
 import { signIn } from "./actions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(signIn, undefined);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <form action={action} className="w-full max-w-sm space-y-4 rounded-xl bg-white p-8 shadow-sm">
+    <main className="relative flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+      <form action={action} className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-8 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold">Treek</h1>
           <p className="text-sm text-slate-500">Sistem Manajemen Showroom</p>

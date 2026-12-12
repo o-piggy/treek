@@ -83,29 +83,66 @@ export function ThemeToggle() {
     if (t !== "system") document.documentElement.dataset.theme = t;
   }, []);
 
+  const current = OPTIONS.find((o) => o.value === theme) ?? OPTIONS[2];
+
+  // Satu tombol ikon; pilihan muncul saat kursor di atasnya (hover),
+  // saat difokus dengan keyboard (Tab), atau saat diketuk di HP (focus).
   return (
-    <div role="radiogroup" aria-label="Tema tampilan" className="inline-flex rounded-md border border-slate-300 p-0.5">
-      {OPTIONS.map((o) => {
-        const active = theme === o.value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            title={`Tema ${o.label.toLowerCase()}`}
-            onClick={() => apply(o.value)}
-            className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${
-              active ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {o.icon}
-            </svg>
-            <span className="hidden sm:inline">{o.label}</span>
-          </button>
-        );
-      })}
+    <div
+      className="group relative"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") (document.activeElement as HTMLElement | null)?.blur();
+      }}
+    >
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-label={`Tema tampilan: ${current.label}`}
+        className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 group-focus-within:bg-slate-50"
+      >
+        <Icon>{current.icon}</Icon>
+      </button>
+
+      {/* pt-2 = jembatan supaya menu tidak tertutup saat kursor turun dari tombol */}
+      <div className="invisible absolute right-0 top-full z-20 pt-2 opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+        <div role="radiogroup" aria-label="Tema tampilan" className="w-40 rounded-lg border border-slate-200 bg-surface p-1 shadow-lg">
+          <p className="px-2 pb-1 pt-0.5 text-xs text-slate-500">Tema</p>
+          {OPTIONS.map((o) => {
+            const active = theme === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={(e) => {
+                  apply(o.value);
+                  e.currentTarget.blur(); // tutup menu setelah memilih (kecuali kursor masih di atasnya)
+                }}
+                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-slate-50 ${
+                  active ? "font-medium text-slate-900" : "text-slate-600"
+                }`}
+              >
+                <Icon>{o.icon}</Icon>
+                <span className="flex-1">{o.label}</span>
+                {active && (
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
+  );
+}
+
+function Icon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
   );
 }

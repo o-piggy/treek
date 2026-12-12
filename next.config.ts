@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     // upload nota / bukti sampai 5 MB lewat Server Action
     serverActions: { bodySizeLimit: "6mb" },
   },
+  // akses dev server dari PC lain di jaringan lokal
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

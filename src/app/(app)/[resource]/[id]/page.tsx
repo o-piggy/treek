@@ -36,7 +36,7 @@ export default async function EditPage({
         <p className="rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-700">🔒 {locked}</p>
       )}
       {resource.note && <p className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">{resource.note}</p>}
-      <div className="rounded-lg border border-slate-200 bg-white p-6">
+      <div className="rounded-lg border border-slate-200 bg-surface p-6">
         <RecordForm
           action={saveRecord.bind(null, slug, id)}
           fields={fields}

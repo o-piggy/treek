@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, resources } from "@/lib/resources";
 import { signOut } from "@/app/login/actions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const groups = ["Stok", "Penjualan", "Biaya", "Master", "Pengawasan"] as const;
 
@@ -11,7 +12,7 @@ const groups = ["Stok", "Penjualan", "Biaya", "Master", "Pengawasan"] as const;
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-slate-100">
-      <aside className="w-60 shrink-0 border-r border-slate-200 bg-white p-4">
+      <aside className="w-60 shrink-0 border-r border-slate-200 bg-surface p-4">
         <Link href="/" className="mb-6 block">
           <span className="text-xl font-bold">Treek</span>
           <span className="block text-xs text-slate-500">Manajemen Showroom</span>
@@ -22,7 +23,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex flex-1 flex-col">
-        <header className="flex min-h-[52px] items-center justify-end gap-4 border-b border-slate-200 bg-white px-6 py-3 text-sm">
+        <header className="flex min-h-[52px] items-center justify-end gap-4 border-b border-slate-200 bg-surface px-6 py-3 text-sm">
+          <ThemeToggle />
           <Suspense fallback={null}>
             <UserMenu />
           </Suspense>
@@ -52,7 +54,7 @@ async function Sidebar() {
           <div key={group}>
             <p className="mb-1 px-2 text-xs font-semibold uppercase text-slate-400">{group}</p>
             {group === "Penjualan" && (
-              <Link href="/penjualan/new" className="block rounded px-2 py-1.5 font-medium text-blue-700 hover:bg-blue-50">
+              <Link href="/penjualan/new" className="block rounded px-2 py-1.5 font-medium text-link hover:bg-blue-50">
                 + Penjualan Baru
               </Link>
             )}

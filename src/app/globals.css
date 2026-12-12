@@ -5,6 +5,145 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Token tambahan: permukaan kartu & warna tautan (berubah per tema) */
+@theme {
+  --color-surface: #ffffff;
+  --color-link: #1d4ed8;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Warna grafik (palet dataviz, divalidasi: validate_palette.js --mode light) */
+  --viz-surface: #ffffff;
+  --viz-ink-1: #191919;
+  --viz-ink-2: #666666;
+  --viz-grid: #e7e7e7;
+  --viz-baseline: #c2c2c2;
+  --viz-series-1: #257de0; /* biru   */
+  --viz-series-2: #f47230; /* oranye */
+  --viz-series-3: #00b894; /* aqua   */
+  --viz-good-text: #006c10;
+  --viz-warning: #fbb315;
+  --viz-critical: #dc3c3d;
+}
+
 body {
-  color: #0f172a;
+  color: var(--color-slate-900);
+}
+
+/*
+ * Mode gelap.
+ * Tema dipilih lewat atribut data-theme di <html> ("light" / "dark").
+ * Tanpa atribut = ikuti pengaturan sistem (prefers-color-scheme).
+ * Caranya: skala warna Tailwind yang dipakai aplikasi didefinisikan ulang,
+ * jadi kelas yang sudah ada (bg-slate-100, text-slate-500, ...) ikut berubah.
+ * Isi kedua blok di bawah harus sama.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-surface: #191919;
+  --color-link: #7cb4ff;
+
+  --color-slate-50: #222327;
+  --color-slate-100: #0e0f11;
+  --color-slate-200: #2e3036;
+  --color-slate-300: #3d4047;
+  --color-slate-400: #7a808b;
+  --color-slate-500: #9ca2ad;
+  --color-slate-600: #b6bbc4;
+  --color-slate-700: #d0d4da;
+  --color-slate-800: #e3e6ea;
+  --color-slate-900: #eef0f3;
+
+  --color-red-50: #2b1515;
+  --color-red-100: #3b1b1b;
+  --color-red-200: #5a2626;
+  --color-red-300: #7a3232;
+  --color-red-500: #f87171;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #2a2010;
+  --color-amber-100: #3a2c12;
+  --color-amber-200: #5a4317;
+  --color-amber-800: #fcd68a;
+  --color-amber-900: #fde7b5;
+
+  --color-green-50: #102416;
+  --color-green-100: #15311d;
+  --color-green-200: #1f4a2b;
+  --color-green-800: #a7e3b6;
+
+  --color-orange-100: #3a2214;
+  --color-orange-800: #fdc59c;
+
+  --color-blue-50: #12223a;
+  --color-blue-800: #bcd6ff;
+
+  --viz-surface: #191919;
+  --viz-ink-1: #efefef;
+  --viz-ink-2: #9c9c9c;
+  --viz-grid: #303030;
+  --viz-baseline: #474747;
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-series-3: #00a888;
+  --viz-good-text: #53c556;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-surface: #191919;
+    --color-link: #7cb4ff;
+
+    --color-slate-50: #222327;
+    --color-slate-100: #0e0f11;
+    --color-slate-200: #2e3036;
+    --color-slate-300: #3d4047;
+    --color-slate-400: #7a808b;
+    --color-slate-500: #9ca2ad;
+    --color-slate-600: #b6bbc4;
+    --color-slate-700: #d0d4da;
+    --color-slate-800: #e3e6ea;
+    --color-slate-900: #eef0f3;
+
+    --color-red-50: #2b1515;
+    --color-red-100: #3b1b1b;
+    --color-red-200: #5a2626;
+    --color-red-300: #7a3232;
+    --color-red-500: #f87171;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+
+    --color-amber-50: #2a2010;
+    --color-amber-100: #3a2c12;
+    --color-amber-200: #5a4317;
+    --color-amber-800: #fcd68a;
+    --color-amber-900: #fde7b5;
+
+    --color-green-50: #102416;
+    --color-green-100: #15311d;
+    --color-green-200: #1f4a2b;
+    --color-green-800: #a7e3b6;
+
+    --color-orange-100: #3a2214;
+    --color-orange-800: #fdc59c;
+
+    --color-blue-50: #12223a;
+    --color-blue-800: #bcd6ff;
+
+    --viz-surface: #191919;
+    --viz-ink-1: #efefef;
+    --viz-ink-2: #9c9c9c;
+    --viz-grid: #303030;
+    --viz-baseline: #474747;
+    --viz-series-1: #338ced;
+    --viz-series-2: #e76624;
+    --viz-series-3: #00a888;
+    --viz-good-text: #53c556;
+  }
 }

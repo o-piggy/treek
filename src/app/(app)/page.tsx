@@ -50,8 +50,6 @@ type InvRow = {
 type TrxRow = {
   tanggal: string;
   harga_jual: number;
-  komisi: number;
-  inventory?: { modal: number } | { modal: number }[] | null;
 };
 
 export default async function Dashboard() {
@@ -66,7 +64,7 @@ export default async function Dashboard() {
   const bulanIni = months[5].key;
   const bulanLalu = months[4];
 
-  const [invRes, trxRes, tagihanRes] = await Promise.all([
+  const [invRes, trxRes, tagihanRes, labaRes] = await Promise.all([
     supabase
       .from("inventory")
       .select("id, tnkb, merek, model, tahun, status, harga_jual, tanggal_masuk, masa_berlaku_stnk")
@@ -74,14 +72,17 @@ export default async function Dashboard() {
       .limit(2000),
     supabase
       .from("transaksi")
-      .select(isManager ? "tanggal, harga_jual, komisi, inventory(modal)" : "tanggal, harga_jual, komisi")
+      .select("tanggal, harga_jual")
       .neq("status", "batal")
       .gte("tanggal", `${months[0].key}-01`)
       .lte("tanggal", today),
     supabase.from("maintenance").select("jumlah").eq("status", "menunggu"),
+    isManager
+      ? supabase.rpc("laba_per_unit", { p_dari: `${bulanIni}-01`, p_sampai: today })
+      : Promise.resolve({ data: [] as { laba: number }[], error: null }),
   ]);
 
-  const errors = [invRes.error, trxRes.error, tagihanRes.error].filter(Boolean);
+  const errors = [invRes.error, trxRes.error, tagihanRes.error, labaRes.error].filter(Boolean);
   const inv = (invRes.data ?? []) as unknown as InvRow[];
   const trx = (trxRes.data ?? []) as unknown as TrxRow[];
   const tagihan = tagihanRes.data ?? [];
@@ -95,12 +96,8 @@ export default async function Dashboard() {
   const lalu = perBulan[4];
   const delta = lalu.omzet > 0 ? (ini.omzet - lalu.omzet) / lalu.omzet : null;
 
-  const labaKotor = trx
-    .filter((t) => t.tanggal.startsWith(bulanIni))
-    .reduce((s, t) => {
-      const mobil = Array.isArray(t.inventory) ? t.inventory[0] : t.inventory;
-      return s + Number(t.harga_jual) - Number(mobil?.modal ?? 0) - Number(t.komisi ?? 0);
-    }, 0);
+  // Laba = harga jual − (modal + rekondisi) − komisi, dihitung di database (owner/admin saja).
+  const labaKotor = ((labaRes.data ?? []) as { laba: number }[]).reduce((s, r) => s + Number(r.laba), 0);
 
   // --- Stok
   const byStatus = {
@@ -160,11 +157,14 @@ export default async function Dashboard() {
           </p>
         </Link>
         {isManager && (
-          <div className="rounded-lg border border-slate-200 bg-surface p-6">
+          <Link href="/laporan/laba" className="rounded-lg border border-slate-200 bg-surface p-6 hover:border-slate-300">
             <p className="text-sm text-slate-500">Laba kotor penjualan {BULAN[m - 1]}</p>
             <p className={`mt-1 text-3xl font-semibold ${labaKotor < 0 ? "text-red-700" : ""}`}>{rp(labaKotor)}</p>
-            <p className="mt-2 text-xs text-slate-500">Harga jual − modal − komisi. Belum termasuk biaya servis & operasional.</p>
-          </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Harga jual − (modal + rekondisi) − komisi. Belum termasuk biaya operasional.{" "}
+              <span className="font-medium text-link">Rincian per unit →</span>
+            </p>
+          </Link>
         )}
       </section>
 

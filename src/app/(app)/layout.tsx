@@ -47,6 +47,14 @@ async function Sidebar() {
   return (
     <nav className="space-y-5 text-sm">
       <Link href="/" className="block rounded px-2 py-1.5 hover:bg-slate-100">Dashboard</Link>
+      {(user.role === "owner" || user.role === "admin") && (
+        <div>
+          <p className="mb-1 px-2 text-xs font-semibold uppercase text-slate-400">Laporan</p>
+          <Link href="/laporan/laba" className="block rounded px-2 py-1.5 hover:bg-slate-100">
+            Laba per Unit
+          </Link>
+        </div>
+      )}
       {groups.map((group) => {
         const items = resources.filter((r) => r.group === group && canAccess(r, user.role));
         if (items.length === 0) return null;

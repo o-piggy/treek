@@ -1,5 +1,12 @@
 # Riwayat Versi Treek
 
+## v0.3.0 — 2026-12-14
+- Laporan baru **Laba per Unit** (menu Laporan, khusus owner & admin): laba setiap mobil terjual = harga jual − (modal + biaya rekondisi) − komisi, lengkap dengan margin, umur stok, total, dan pilihan bulan.
+- Biaya rekondisi menghitung maintenance yang sudah disetujui dan yang masih menunggu (ditandai "belum dibayar"); maintenance yang ditolak tidak dihitung.
+- Daftar Stok Kendaraan menampilkan kolom Rekondisi dan HPP untuk owner & admin.
+- Kartu laba kotor di dashboard kini sudah termasuk biaya rekondisi dan terhubung ke rincian per unit.
+- Database: fungsi baru `hpp_kendaraan` dan `laba_per_unit` (migrasi `laba_per_unit`, ada SQL rollback-nya).
+
 ## v0.2.1 — 2026-12-12
 - Tombol tema sekarang satu ikon (matahari / bulan / monitor sesuai tema aktif). Pilihan Terang, Gelap, dan Sistem muncul saat kursor diarahkan ke tombol, juga lewat keyboard (Tab) atau ketukan di HP.
 

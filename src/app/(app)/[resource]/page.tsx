@@ -35,6 +35,14 @@ export default async function ListPage({
   ]);
   const rows = (data ?? []) as Row[];
 
+  // Stok Kendaraan: owner/admin melihat biaya rekondisi & HPP per mobil.
+  const showHpp = slug === "inventory" && (user?.role === "owner" || user?.role === "admin") && rows.length > 0;
+  const hppById = new Map<string, HppRow>();
+  if (showHpp) {
+    const { data: hpp } = await supabase.rpc("hpp_kendaraan", { p_ids: rows.map((r) => Number(r.id)) });
+    for (const h of (hpp ?? []) as HppRow[]) hppById.set(String(h.inventory_id), h);
+  }
+
   const refLabel = (field: Field, value: unknown) =>
     refOptions[field.ref!]?.find((o) => o.value === String(value))?.label ?? (value ? `#${value}` : "—");
 
@@ -64,13 +72,19 @@ export default async function ListPage({
               {columns.map((c) => (
                 <th key={c.name} className="whitespace-nowrap px-3 py-2">{c.label}</th>
               ))}
+              {showHpp && (
+                <>
+                  <th className="whitespace-nowrap px-3 py-2">Rekondisi</th>
+                  <th className="whitespace-nowrap px-3 py-2" title="Modal + rekondisi">HPP</th>
+                </>
+              )}
               {!resource.readOnly && <th className="px-3 py-2 text-right">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 2} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={columns.length + 2 + (showHpp ? 2 : 0)} className="px-3 py-8 text-center text-slate-500">
                   Belum ada data.
                 </td>
               </tr>
@@ -85,6 +99,7 @@ export default async function ListPage({
                       <Cell field={c} value={row[c.name]} refLabel={refLabel} />
                     </td>
                   ))}
+                  {showHpp && <HppCells hpp={hppById.get(String(row.id))} />}
                   {!resource.readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {locked ? (
@@ -110,6 +125,35 @@ export default async function ListPage({
         </table>
       </div>
     </div>
+  );
+}
+
+type HppRow = {
+  inventory_id: number;
+  modal: number;
+  rekondisi: number;
+  rekondisi_estimasi: number;
+  hpp: number;
+};
+
+function HppCells({ hpp }: { hpp?: HppRow }) {
+  if (!hpp) {
+    return (
+      <>
+        <td className="px-3 py-2 text-slate-400">—</td>
+        <td className="px-3 py-2 text-slate-400">—</td>
+      </>
+    );
+  }
+  const estimasi = Number(hpp.rekondisi_estimasi);
+  return (
+    <>
+      <td className="whitespace-nowrap px-3 py-2 align-top">
+        {formatMoney(Number(hpp.rekondisi) + estimasi)}
+        {estimasi > 0 && <span className="block text-xs text-slate-500">{formatMoney(estimasi)} belum dibayar</span>}
+      </td>
+      <td className="whitespace-nowrap px-3 py-2 align-top font-medium">{formatMoney(hpp.hpp)}</td>
+    </>
   );
 }
 

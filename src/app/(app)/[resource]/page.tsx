@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, getResource, type Field, type Row } from "@/lib/resources";
 import { formatDateTime, formatMoney, loadRefOptions } from "@/lib/data";
+import { StatusBayar } from "@/components/StatusBayar";
 import { deleteRecord } from "./actions";
 
 export default async function ListPage({
@@ -43,6 +44,17 @@ export default async function ListPage({
     for (const h of (hpp ?? []) as HppRow[]) hppById.set(String(h.inventory_id), h);
   }
 
+  // Transaksi: ringkasan pembayaran (terbayar, sisa, status bayar) dari view ringkasan_transaksi.
+  const showBayar = slug === "transaksi" && rows.length > 0;
+  const bayarById = new Map<string, RingkasanRow>();
+  if (showBayar) {
+    const { data: ring } = await supabase
+      .from("ringkasan_transaksi")
+      .select("transaksi_id, tagihan, terbayar, sisa, status_bayar")
+      .in("transaksi_id", rows.map((r) => Number(r.id)));
+    for (const x of (ring ?? []) as RingkasanRow[]) bayarById.set(String(x.transaksi_id), x);
+  }
+
   const refLabel = (field: Field, value: unknown) =>
     refOptions[field.ref!]?.find((o) => o.value === String(value))?.label ?? (value ? `#${value}` : "—");
 
@@ -72,6 +84,13 @@ export default async function ListPage({
               {columns.map((c) => (
                 <th key={c.name} className="whitespace-nowrap px-3 py-2">{c.label}</th>
               ))}
+              {showBayar && (
+                <>
+                  <th className="whitespace-nowrap px-3 py-2">Terbayar</th>
+                  <th className="whitespace-nowrap px-3 py-2">Sisa</th>
+                  <th className="whitespace-nowrap px-3 py-2">Status bayar</th>
+                </>
+              )}
               {showHpp && (
                 <>
                   <th className="whitespace-nowrap px-3 py-2">Rekondisi</th>
@@ -84,7 +103,7 @@ export default async function ListPage({
           <tbody className="divide-y divide-slate-100">
             {rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 2 + (showHpp ? 2 : 0)} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={columns.length + 2 + (showHpp ? 2 : 0) + (showBayar ? 3 : 0)} className="px-3 py-8 text-center text-slate-500">
                   Belum ada data.
                 </td>
               </tr>
@@ -99,6 +118,7 @@ export default async function ListPage({
                       <Cell field={c} value={row[c.name]} refLabel={refLabel} />
                     </td>
                   ))}
+                  {showBayar && <BayarCells r={bayarById.get(String(row.id))} />}
                   {showHpp && <HppCells hpp={hppById.get(String(row.id))} />}
                   {!resource.readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 text-right">
@@ -106,6 +126,11 @@ export default async function ListPage({
                         <span className="text-xs text-slate-500">🔒 {locked}</span>
                       ) : (
                         <div className="flex justify-end gap-2">
+                          {slug === "transaksi" && (
+                            <Link href={`/penjualan/${row.id}`} className="rounded border border-blue-300 px-2 py-1 text-xs text-link hover:bg-blue-50">
+                              Rincian
+                            </Link>
+                          )}
                           <Link href={`/${slug}/${row.id}`} className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
                             Edit
                           </Link>
@@ -125,6 +150,35 @@ export default async function ListPage({
         </table>
       </div>
     </div>
+  );
+}
+
+type RingkasanRow = {
+  transaksi_id: number;
+  tagihan: number;
+  terbayar: number;
+  sisa: number;
+  status_bayar: string;
+};
+
+function BayarCells({ r }: { r?: RingkasanRow }) {
+  if (!r) {
+    return (
+      <>
+        <td className="px-3 py-2 text-slate-400">—</td>
+        <td className="px-3 py-2 text-slate-400">—</td>
+        <td className="px-3 py-2 text-slate-400">—</td>
+      </>
+    );
+  }
+  return (
+    <>
+      <td className="whitespace-nowrap px-3 py-2 align-top">{formatMoney(r.terbayar)}</td>
+      <td className="whitespace-nowrap px-3 py-2 align-top font-medium">{r.status_bayar === "batal" ? "—" : formatMoney(r.sisa)}</td>
+      <td className="whitespace-nowrap px-3 py-2 align-top">
+        <StatusBayar value={r.status_bayar} />
+      </td>
+    </>
   );
 }
 

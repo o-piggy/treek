@@ -75,6 +75,13 @@ export async function saveRecord(
   }
 
   revalidatePath(`/${slug}`);
+  if (["transaksi", "pembayaran", "tukar_tambah"].includes(slug)) {
+    // status transaksi & mobil ikut berubah lewat trigger database
+    revalidatePath("/", "layout");
+  }
+  if (slug === "pembayaran" && payload.transaksi_id !== undefined) {
+    redirect(`/penjualan/${payload.transaksi_id}`);
+  }
   redirect(`/${slug}`);
 }
 
@@ -101,5 +108,6 @@ export async function deleteRecord(slug: string, id: string) {
   }
 
   revalidatePath(`/${slug}`);
+  if (["transaksi", "pembayaran", "tukar_tambah"].includes(slug)) revalidatePath("/", "layout");
   redirect(message ? `/${slug}?error=${encodeURIComponent(message)}` : `/${slug}`);
 }

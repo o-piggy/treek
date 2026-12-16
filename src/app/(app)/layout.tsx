@@ -53,6 +53,9 @@ async function Sidebar() {
           <Link href="/laporan/laba" className="block rounded px-2 py-1.5 hover:bg-slate-100">
             Laba per Unit
           </Link>
+          <Link href="/piutang" className="block rounded px-2 py-1.5 hover:bg-slate-100">
+            Piutang
+          </Link>
         </div>
       )}
       {groups.map((group) => {

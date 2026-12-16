@@ -1,5 +1,13 @@
 # Riwayat Versi Treek
 
+## v0.4.0 — 2026-12-17
+- **Piutang per transaksi**: tagihan = harga jual − nilai tukar tambah, lalu sisa = tagihan − total pembayaran. Halaman baru **Piutang** (menu Laporan, owner & admin) menampilkan transaksi yang belum lunas, urut dari yang paling lama.
+- Halaman **Rincian penjualan**: sisa tagihan, progres pembayaran, tukar tambah, dan riwayat pembayaran. Tombol "+ Catat Pembayaran" langsung terisi transaksi dan sisa tagihannya.
+- Daftar Transaksi menampilkan Terbayar, Sisa, dan Status bayar, serta tautan Rincian. Dashboard punya kartu **Piutang berjalan**.
+- Status **lunas otomatis** saat pembayaran menutup tagihan, dan kembali ke booking jika pembayaran dihapus. Status lunas tidak bisa diisi manual selama masih ada sisa. Pembayaran yang melebihi sisa ditolak, dan transaksi batal tidak menerima pembayaran.
+- Transaksi dibatalkan atau dihapus → mobil kembali tersedia. Penjualan yang dicatat lunas otomatis dibuatkan pembayaran pelunasan.
+- Database: trigger pembayaran, tukar tambah, dan transaksi, view `ringkasan_transaksi`, dan `buat_penjualan` yang diperbarui (migrasi `piutang`, ada SQL rollback-nya).
+
 ## v0.3.0 — 2026-12-14
 - Laporan baru **Laba per Unit** (menu Laporan, khusus owner & admin): laba setiap mobil terjual = harga jual − (modal + biaya rekondisi) − komisi, lengkap dengan margin, umur stok, total, dan pilihan bulan.
 - Biaya rekondisi menghitung maintenance yang sudah disetujui dan yang masih menunggu (ditandai "belum dibayar"); maintenance yang ditolak tidak dihitung.

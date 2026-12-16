@@ -64,7 +64,7 @@ export default async function Dashboard() {
   const bulanIni = months[5].key;
   const bulanLalu = months[4];
 
-  const [invRes, trxRes, tagihanRes, labaRes] = await Promise.all([
+  const [invRes, trxRes, tagihanRes, labaRes, piutangRes] = await Promise.all([
     supabase
       .from("inventory")
       .select("id, tnkb, merek, model, tahun, status, harga_jual, tanggal_masuk, masa_berlaku_stnk")
@@ -80,9 +80,12 @@ export default async function Dashboard() {
     isManager
       ? supabase.rpc("laba_per_unit", { p_dari: `${bulanIni}-01`, p_sampai: today })
       : Promise.resolve({ data: [] as { laba: number }[], error: null }),
+    isManager
+      ? supabase.from("ringkasan_transaksi").select("sisa").neq("status", "batal").gt("sisa", 0).limit(2000)
+      : Promise.resolve({ data: [] as { sisa: number }[], error: null }),
   ]);
 
-  const errors = [invRes.error, trxRes.error, tagihanRes.error, labaRes.error].filter(Boolean);
+  const errors = [invRes.error, trxRes.error, tagihanRes.error, labaRes.error, piutangRes.error].filter(Boolean);
   const inv = (invRes.data ?? []) as unknown as InvRow[];
   const trx = (trxRes.data ?? []) as unknown as TrxRow[];
   const tagihan = tagihanRes.data ?? [];
@@ -118,6 +121,9 @@ export default async function Dashboard() {
     .map((r) => ({ ...r, sisa: daysBetween(today, r.masa_berlaku_stnk!) }))
     .filter((r) => r.sisa <= STNK_HARI)
     .sort((a, b) => a.sisa - b.sisa);
+
+  const piutang = (piutangRes.data ?? []) as { sisa: number }[];
+  const totalPiutang = piutang.reduce((s, r) => s + Number(r.sisa), 0);
 
   const totalTagihan = tagihan.reduce((s, r) => s + Number(r.jumlah), 0);
 
@@ -168,7 +174,7 @@ export default async function Dashboard() {
         )}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className={`grid gap-4 sm:grid-cols-2 ${isManager ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <Tile href="/inventory" label="Stok tersedia" value={`${byStatus.tersedia.length} unit`} sub={`Nilai jual ${rp(nilaiStok)}${tanpaHarga ? ` · ${tanpaHarga} belum berharga` : ""}`} />
         <Tile href="/inventory" label="Sedang booking" value={`${byStatus.booking.length} unit`} sub="Menunggu pelunasan" />
         <Tile
@@ -187,6 +193,14 @@ export default async function Dashboard() {
           status={stokLama.length > 0 ? "warning" : undefined}
           statusText="Lama belum laku"
         />
+        {isManager && (
+          <Tile
+            href="/piutang"
+            label="Piutang berjalan"
+            value={rp(totalPiutang)}
+            sub={piutang.length ? `${piutang.length} transaksi belum lunas` : "Semua transaksi lunas"}
+          />
+        )}
       </section>
 
       {/* Grafik */}

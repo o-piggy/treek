@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, editableFields, getResource } from "@/lib/resources";
 
-export type FormState = { error?: string } | undefined;
+/** `values`: isian terakhir user (selain file), dikembalikan saat gagal supaya form tidak kosong lagi. */
+export type FormState = { error?: string; field?: string; values?: Record<string, unknown> } | undefined;
 
 function safeFileName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
@@ -30,7 +31,18 @@ export async function saveRecord(
   const isNew = id === null;
   const payload: Record<string, unknown> = {};
 
-  for (const field of editableFields(resource, user.role)) {
+  const fields = editableFields(resource, user.role);
+  const submitted: Record<string, unknown> = {};
+  for (const f of fields) {
+    if (f.type === "file") continue;
+    submitted[f.name] = f.type === "boolean" ? formData.get(f.name) === "on" : String(formData.get(f.name) ?? "");
+  }
+  const fail = (error: string, field?: string): FormState => ({ error, field, values: submitted });
+
+  for (const field of fields) {
+    // Field bersyarat (mis. File BPKB hanya jika status BPKB 'ada') dilewati bila syaratnya tidak terpenuhi.
+    if (field.showWhen && String(formData.get(field.showWhen.field) ?? "") !== field.showWhen.equals) continue;
+
     if (field.type === "file") {
       const file = formData.get(field.name);
       if (file instanceof File && file.size > 0) {
@@ -39,10 +51,10 @@ export async function saveRecord(
           contentType: file.type,
           upsert: false,
         });
-        if (error) return { error: `Upload ${field.label} gagal: ${error.message}` };
+        if (error) return fail(`Upload ${field.label} gagal: ${error.message}`);
         payload[field.name] = path;
       } else if (isNew && field.required) {
-        return { error: `${field.label} wajib dilampirkan.` };
+        return fail(`${field.label} wajib dilampirkan.`, field.name);
       }
       continue;
     }
@@ -54,7 +66,7 @@ export async function saveRecord(
 
     const raw = String(formData.get(field.name) ?? "").trim();
     if (raw === "") {
-      if (field.required) return { error: `${field.label} wajib diisi.` };
+      if (field.required) return fail(`${field.label} wajib diisi.`, field.name);
       // Saat tambah data: kosong = pakai default database. Saat edit: kosongkan.
       if (!isNew) payload[field.name] = null;
       continue;
@@ -69,9 +81,9 @@ export async function saveRecord(
     : supabase.from(slug).update(payload).eq("id", id).select("id");
 
   const { data, error } = await query;
-  if (error) return { error: error.message };
+  if (error) return fail(error.message);
   if (!data || data.length === 0) {
-    return { error: "Data tidak tersimpan — tidak ditemukan atau Anda tidak punya akses." };
+    return fail("Data tidak tersimpan — tidak ditemukan atau Anda tidak punya akses.");
   }
 
   revalidatePath(`/${slug}`);

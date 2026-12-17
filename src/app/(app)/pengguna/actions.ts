@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type PenggunaState = { error?: string; ok?: string } | undefined;
+/** `values`: isian terakhir (tanpa password) agar form tidak kosong lagi saat gagal. */
+export type PenggunaState = { error?: string; ok?: string; field?: string; values?: Record<string, string> } | undefined;
 
 const ROLES = ["owner", "admin", "sales", "karyawan"];
 const JABATAN: Record<string, string> = { owner: "owner", admin: "admin", sales: "sales", karyawan: "lainnya" };
@@ -25,22 +26,27 @@ async function ownerSaja() {
 export async function buatPengguna(_prev: PenggunaState, formData: FormData): Promise<PenggunaState> {
   if (!(await ownerSaja())) return { error: "Hanya owner yang bisa menambah karyawan." };
 
+  const values: Record<string, string> = {};
+  for (const [k, v] of formData.entries()) if (typeof v === "string" && k !== "password") values[k] = v;
+  const gagal = (error: string, field?: string): PenggunaState => ({ error, field, values });
+
   const email = text(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
   const nama = text(formData, "nama");
   const role = text(formData, "role");
   const noHp = text(formData, "no_hp");
 
-  if (!email || !nama) return { error: "Email dan nama wajib diisi." };
-  if (!ROLES.includes(role)) return { error: "Role tidak valid." };
-  if (password.length < 8) return { error: "Password minimal 8 karakter." };
-  if (role === "sales" && !noHp) return { error: "No. HP/WhatsApp wajib diisi untuk sales." };
+  if (!email) return gagal("Email wajib diisi.", "email");
+  if (!nama) return gagal("Nama wajib diisi.", "nama");
+  if (!ROLES.includes(role)) return gagal("Role tidak valid.", "role");
+  if (password.length < 8) return gagal("Password minimal 8 karakter.", "password");
+  if (role === "sales" && !noHp) return gagal("No. HP/WhatsApp wajib diisi untuk sales.", "no_hp");
 
   let admin;
   try {
     admin = createAdminClient();
   } catch (e) {
-    return { error: (e as Error).message };
+    return gagal((e as Error).message);
   }
 
   const { data: created, error: authError } = await admin.auth.admin.createUser({
@@ -48,13 +54,16 @@ export async function buatPengguna(_prev: PenggunaState, formData: FormData): Pr
     password,
     email_confirm: true,
   });
-  if (authError || !created.user) return { error: authError?.message ?? "Gagal membuat akun login." };
+  if (authError || !created.user) {
+    const msg = authError?.message ?? "Gagal membuat akun login.";
+    return gagal(msg, /email|registered|already/i.test(msg) ? "email" : undefined);
+  }
   const uid = created.user.id;
 
   const batal = async (pesan: string, karyawanDibuat?: number) => {
     if (karyawanDibuat) await admin.from("karyawan").delete().eq("id", karyawanDibuat);
     await admin.auth.admin.deleteUser(uid);
-    return { error: `${pesan} Semua perubahan dibatalkan.` };
+    return gagal(`${pesan} Semua perubahan dibatalkan.`);
   };
 
   const { data: k, error: kError } = await admin

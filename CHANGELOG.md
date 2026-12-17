@@ -1,5 +1,13 @@
 # Riwayat Versi Treek
 
+## v0.5.0 — 2026-12-18
+- **Isian form tidak hilang lagi** saat simpan gagal (stok, penjualan baru, tambah karyawan). Password dan file upload tetap harus diisi ulang.
+- **Validasi inline**: field wajib yang kosong ditandai merah dengan pesan di bawahnya, fokus pindah ke field bermasalah, dan error dari server menunjuk field yang ditolak. Logikanya ada di hook bersama `useFieldErrors`.
+- Tombol simpan punya spinner; input punya transisi hover/fokus.
+- Form di desktop memakai 3–4 kolom dan halaman lebih lebar, supaya form stok kendaraan tidak perlu di-scroll.
+- Stok Kendaraan: **File BPKB** (muncul jika status BPKB "ada") dan **Status STNK** + **File STNK** (muncul jika status STNK "ada"). Semuanya opsional. Field bersyarat memakai `showWhen` di `resources.ts`.
+- Database: kolom `inventory.file_bpkb`, `inventory.status_stnk` (enum `status_stnk`: ada/proses/tidak_ada), dan `inventory.file_stnk` (migrasi `inventory_add_file_bpkb` dan `inventory_add_status_stnk_file`; keduanya hanya menambah kolom boleh-kosong).
+
 ## v0.4.0 — 2026-12-17
 - **Piutang per transaksi**: tagihan = harga jual − nilai tukar tambah, lalu sisa = tagihan − total pembayaran. Halaman baru **Piutang** (menu Laporan, owner & admin) menampilkan transaksi yang belum lunas, urut dari yang paling lama.
 - Halaman **Rincian penjualan**: sisa tagihan, progres pembayaran, tukar tambah, dan riwayat pembayaran. Tombol "+ Catat Pembayaran" langsung terisi transaksi dan sisa tagihannya.

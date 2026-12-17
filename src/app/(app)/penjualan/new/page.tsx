@@ -10,7 +10,7 @@ export default async function PenjualanBaruPage() {
   ]);
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-4 lg:max-w-5xl">
       <h1 className="text-2xl font-semibold">Penjualan Baru</h1>
       <p className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">
         Satu form untuk penjualan dan tukar tambah. Jika ada tukar tambah, mobil lama otomatis masuk stok,

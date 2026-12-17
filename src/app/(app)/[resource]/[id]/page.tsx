@@ -28,7 +28,7 @@ export default async function EditPage({
   const locked = resource.lockReason?.(row) ?? null;
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-4 lg:max-w-5xl xl:max-w-7xl">
       <h1 className="text-2xl font-semibold">
         Edit {resource.title} <span className="text-slate-400">#{id}</span>
       </h1>

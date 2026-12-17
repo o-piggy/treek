@@ -31,7 +31,7 @@ export default async function NewPage({
   }
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-4 lg:max-w-5xl xl:max-w-7xl">
       <h1 className="text-2xl font-semibold">Tambah {resource.title}</h1>
       {resource.note && <p className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">{resource.note}</p>}
       <div className="rounded-lg border border-slate-200 bg-surface p-6">

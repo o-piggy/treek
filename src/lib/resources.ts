@@ -25,6 +25,7 @@ export type Field = {
   ownerOnly?: boolean; // hanya owner yang bisa mengisi
   readOnly?: boolean; // hanya ditampilkan, tidak ada di form
   help?: string;
+  showWhen?: { field: string; equals: string }; // tampil di form hanya jika field lain bernilai tertentu
 };
 
 export type Resource = {
@@ -50,6 +51,7 @@ const transmisi = ["manual", "matic"];
 const sumberKendaraan = ["beli", "trade_in", "titipan"];
 const statusKendaraan = ["tersedia", "booking", "terjual", "maintenance"];
 const statusBpkb = ["ada", "di_leasing", "proses"];
+const statusStnk = ["ada", "proses", "tidak_ada"];
 const metodeBayar = ["transfer"]; // hanya transfer; enum database tetap cash|transfer|kredit
 const statusTransaksi = ["booking", "lunas", "batal"];
 const jenisPembayaran = ["dp", "cicilan", "pelunasan"];
@@ -92,6 +94,21 @@ export const resources: Resource[] = [
       { name: "harga_jual", label: "Harga Jual", type: "money", list: true },
       { name: "no_bpkb", label: "No. BPKB", type: "text" },
       { name: "status_bpkb", label: "Status BPKB", type: "select", options: statusBpkb, required: true },
+      {
+        name: "file_bpkb",
+        label: "File BPKB",
+        type: "file",
+        showWhen: { field: "status_bpkb", equals: "ada" },
+        help: "Foto/PDF BPKB (maks 5 MB). Hanya muncul jika status BPKB 'ada'.",
+      },
+      { name: "status_stnk", label: "Status STNK", type: "select", options: statusStnk },
+      {
+        name: "file_stnk",
+        label: "File STNK",
+        type: "file",
+        showWhen: { field: "status_stnk", equals: "ada" },
+        help: "Foto/PDF STNK (maks 5 MB). Hanya muncul jika status STNK 'ada'.",
+      },
       { name: "masa_berlaku_stnk", label: "Masa Berlaku STNK", type: "date" },
       { name: "tanggal_masuk", label: "Tanggal Masuk", type: "date", list: true },
     ],

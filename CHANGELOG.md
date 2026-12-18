@@ -1,5 +1,10 @@
 # Riwayat Versi Treek
 
+## v0.6.1 — 2026-12-18
+- **Menu Pengguna** dipecah jadi halaman sendiri: daftar read-only, tombol **+ Tambah Staf** membuka `/pengguna/new`, dan tombol Edit membuka `/pengguna/[id]` (ubah nama & role, aktifkan/nonaktifkan akun). Peringatan muncul bila `SUPABASE_SERVICE_ROLE_KEY` belum diisi.
+- Istilah "karyawan" di tampilan diganti **"Staf"** (judul, tombol, label, catatan). Nama tabel, kolom, role, dan URL `/karyawan` tidak berubah.
+- Perbaikan: halaman tidak lagi reload terus-menerus (loop antara proxy dan layout). Cache `use cache: private` untuk data user menu dihapus; sidebar menampilkan "Login ulang" bila sesi tidak terbaca.
+
 ## v0.6.0 — 2026-12-18
 - **Halaman baru Stok Kendaraan** (`/stok`): tampilan kartu dengan foto utama, status, umur stok, spesifikasi singkat, plat, dan harga. Ada tab status dan pencarian (merek/model/plat). Tabel lama pindah ke menu Master sebagai **Master Stok**.
 - **Foto kendaraan**: tambah stok punya langkah Foto (maks 10 foto, foto pertama jadi utama). Foto dikecilkan di browser sebelum diupload (WebP, sisi terpanjang 1600 px). Di halaman edit stok ada kartu **Foto kendaraan** untuk menambah foto, menjadikan foto utama, dan menghapus foto.

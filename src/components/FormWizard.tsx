@@ -9,8 +9,8 @@ export const labelClass = "mb-1.5 block text-sm font-medium text-slate-700";
 
 const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium shadow-sm transition active:scale-95 disabled:opacity-50 disabled:active:scale-100 sm:px-5";
-const btnPrimary = `${btnBase} bg-blue-600 text-white hover:bg-blue-700`;
-const btnOutline = `${btnBase} border border-slate-300 bg-surface hover:bg-slate-50`;
+export const btnPrimary = `${btnBase} bg-blue-600 text-white hover:bg-blue-700`;
+export const btnOutline = `${btnBase} border border-slate-300 bg-surface hover:bg-slate-50`;
 
 /** Progress bar bertahap: lingkaran bernomor yang dihubungkan garis, label di bawahnya. */
 export function Stepper({

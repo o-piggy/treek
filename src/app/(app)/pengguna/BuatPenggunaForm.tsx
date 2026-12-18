@@ -7,8 +7,8 @@ import { useFieldErrors } from "@/components/useFieldErrors";
 import { buatPengguna } from "./actions";
 
 const LANGKAH = [
-  { title: "Akun login", desc: "Dipakai karyawan untuk masuk ke aplikasi" },
-  { title: "Data karyawan", desc: "Identitas dan kepegawaian" },
+  { title: "Akun login", desc: "Dipakai staf untuk masuk ke aplikasi" },
+  { title: "Data staf", desc: "Identitas dan kepegawaian" },
 ];
 const WAJIB_LANGKAH: string[][] = [["email", "password", "role"], ["nama"]];
 
@@ -45,11 +45,6 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
   if (state !== seenState) {
     setSeenState(state);
     if (state?.field) goTo(langkahDari(state.field));
-    else if (state?.ok) {
-      // Berhasil: form dikosongkan, kembali ke langkah pertama untuk karyawan berikutnya.
-      setStep(0);
-      setReached(0);
-    }
   }
 
   const next = () => {
@@ -60,7 +55,6 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
   return (
     <form ref={formRef} action={action} {...formProps} onKeyDown={(e) => enterGoesNext(e, last, next)}>
       {banner && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{banner}</p>}
-      {state?.ok && <p className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{state.ok}</p>}
 
       <Stepper steps={LANGKAH.map((l) => l.title)} current={step} reached={reached} onSelect={setStep} />
 
@@ -74,7 +68,7 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
           </Field>
           <Field id="role" label="Role *" error={errors.role}>
             <select id="role" name="role" defaultValue={v("role", "karyawan")} className={c("role")}>
-              <option value="karyawan">karyawan</option>
+              <option value="karyawan">staf</option>
               <option value="sales">sales</option>
               <option value="admin">admin</option>
               <option value="owner">owner</option>
@@ -109,7 +103,8 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
         last={last}
         pending={pending}
         disabled={disabled}
-        submitLabel="Tambah karyawan"
+        cancelHref="/pengguna"
+        submitLabel="Tambah Staf"
         onBack={() => setStep(Math.max(step - 1, 0))}
         onNext={next}
       />

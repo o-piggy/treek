@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, resources } from "@/lib/resources";
 import { signOut } from "@/app/login/actions";
@@ -10,15 +9,6 @@ import { SidebarShell } from "@/components/SidebarShell";
 
 const groups = ["Stok", "Penjualan", "Biaya", "Master", "Pengawasan"] as const;
 
-/**
- * User untuk tampilan menu & header, di-cache per sesi (kunci = cookie login) dengan profil `default`
- * (stale 5 menit) supaya bisa ikut App Shell dan pindah halaman terasa instan.
- * Hanya untuk tampilan: server action & halaman tetap memeriksa izin lewat getCurrentUser() langsung.
- */
-async function getMenuUser() {
-  "use cache: private";
-  return getCurrentUser();
-}
 
 // Kerangka layout statis; bagian yang membaca sesi login di-stream lewat <Suspense>.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -54,8 +44,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 async function Sidebar() {
-  const user = await getMenuUser();
-  if (!user) redirect("/login");
+  const user = await getCurrentUser();
+  // Jangan redirect dari sini: proxy.ts sudah menjaga login. Redirect dari dalam <Suspense> bisa
+  // bentrok dengan proxy (proxy: sudah login → "/", layout: belum → "/login") dan membuat reload tanpa henti.
+  if (!user) {
+    return (
+      <div className="space-y-2 px-2 text-sm text-slate-500">
+        <p>Sesi login tidak terbaca.</p>
+        <form action={signOut}>
+          <button className="text-link underline">Login ulang</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <nav className="space-y-5 text-sm">
@@ -113,7 +114,7 @@ async function Sidebar() {
 }
 
 async function UserMenu() {
-  const user = await getMenuUser();
+  const user = await getCurrentUser();
   if (!user) return null;
   return (
     <>
@@ -131,7 +132,7 @@ async function UserMenu() {
 }
 
 async function ProfileWarning() {
-  const user = await getMenuUser();
+  const user = await getCurrentUser();
   if (!user || user.role) return null;
   return (
     <p className="mx-6 mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

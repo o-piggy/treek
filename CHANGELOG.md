@@ -1,5 +1,15 @@
 # Riwayat Versi Treek
 
+## v0.6.0 — 2026-12-18
+- **Halaman baru Stok Kendaraan** (`/stok`): tampilan kartu dengan foto utama, status, umur stok, spesifikasi singkat, plat, dan harga. Ada tab status dan pencarian (merek/model/plat). Tabel lama pindah ke menu Master sebagai **Master Stok**.
+- **Foto kendaraan**: tambah stok punya langkah Foto (maks 10 foto, foto pertama jadi utama). Foto dikecilkan di browser sebelum diupload (WebP, sisi terpanjang 1600 px). Di halaman edit stok ada kartu **Foto kendaraan** untuk menambah foto, menjadikan foto utama, dan menghapus foto.
+- **Form model wizard**: stepper per langkah dengan tampilan minimalis untuk stok, maintenance, transaksi, karyawan, penjualan baru, dan tambah pengguna. Responsif di desktop dan HP.
+- Layout: menu samping bisa dilipat per grup (tersimpan di browser, terbuka otomatis di halaman aktif); di HP menu jadi panel geser dengan tombol hamburger; halaman tidak bisa lagi ditarik/memantul ke atas atau bawah di desktop; breadcrumb di halaman form.
+- Isian teks selalu huruf kapital, dan **TNKB disimpan tanpa spasi**.
+- Tambah stok: Status otomatis "tersedia", Harga Jual disembunyikan, dan Tanggal Masuk otomatis hari ini (WIB). Ketiganya tetap bisa diubah di halaman edit.
+- Menu Tukar Tambah disembunyikan, karena tukar tambah diisi dari Penjualan Baru.
+- Perbaikan: halaman Edit Stok tidak crash lagi; error prerender (`Date.now()`, `usePathname()`, uncached data) dibereskan. Isi setiap halaman dibungkus `<Suspense>` supaya pindah halaman langsung tampil, dan data user untuk menu di-cache per sesi (`use cache: private`).
+
 ## v0.5.0 — 2026-12-18
 - **Isian form tidak hilang lagi** saat simpan gagal (stok, penjualan baru, tambah karyawan). Password dan file upload tetap harus diisi ulang.
 - **Validasi inline**: field wajib yang kosong ditandai merah dengan pesan di bawahnya, fokus pindah ke field bermasalah, dan error dari server menunjuk field yang ditolak. Logikanya ada di hook bersama `useFieldErrors`.

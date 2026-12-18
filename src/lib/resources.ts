@@ -12,6 +12,7 @@ export type FieldType =
   | "ref"
   | "boolean"
   | "file"
+  | "images" // beberapa foto; bukan kolom tabel, disimpan ke foto_kendaraan
   | "json";
 
 export type Field = {
@@ -26,23 +27,35 @@ export type Field = {
   readOnly?: boolean; // hanya ditampilkan, tidak ada di form
   help?: string;
   showWhen?: { field: string; equals: string }; // tampil di form hanya jika field lain bernilai tertentu
+  createValue?: string | (() => string); // nilai otomatis saat tambah data baru; field disembunyikan dari form tambah (form edit tetap tampil)
+  hideOnCreate?: boolean; // disembunyikan dari form tambah dan dibiarkan kosong; baru bisa diisi lewat form edit
+  createOnly?: boolean; // hanya ada di form tambah (mis. foto awal; di halaman edit dikelola terpisah)
 };
+
+/** Satu langkah di form bertahap (stepper). `fields` = nama field; field yang tidak tampil dilewati. */
+export type Step = { title: string; desc?: string; fields: string[] };
 
 export type Resource = {
   slug: string; // = nama tabel
   title: string;
   group: "Stok" | "Penjualan" | "Biaya" | "Master" | "Pengawasan";
   fields: Field[];
+  steps?: Step[]; // tanpa steps = form satu halaman
   orderBy?: string;
   roles?: Role[]; // kosong = semua staf
   readOnly?: boolean; // tidak bisa tambah/edit/hapus
   noCreate?: boolean; // tidak bisa tambah dari menu ini (dibuat dari tempat lain)
   noDelete?: boolean; // tidak bisa dihapus dari menu ini
+  hideFromMenu?: boolean; // disembunyikan dari sidebar (halaman tetap ada, diakses dari tempat lain)
+  menuLabel?: string; // nama di sidebar, judul halaman daftar & breadcrumb (default: title)
   lockReason?: (row: Row) => string | null;
   note?: string;
 };
 
 export type Row = Record<string, unknown> & { id: number | string };
+
+/** Tanggal hari ini (YYYY-MM-DD) menurut waktu Jakarta, bukan UTC. */
+const hariIniJakarta = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
 // ---------- Enum (sama dengan database) ----------
 // Catatan: fitur leasing disembunyikan dari aplikasi (tabel `leasing`, kolom
@@ -77,7 +90,20 @@ export const resources: Resource[] = [
   {
     slug: "inventory",
     title: "Stok Kendaraan",
-    group: "Stok",
+    // Tabel lengkap ada di Master; tampilan grid untuk sehari-hari ada di /stok (menu Stok).
+    group: "Master",
+    menuLabel: "Master Stok",
+    steps: [
+      { title: "Identitas", desc: "Data dasar kendaraan", fields: ["tnkb", "merek", "model", "tahun", "warna"] },
+      { title: "Spesifikasi", desc: "Kondisi dan nomor mesin", fields: ["kilometer", "transmisi", "no_rangka", "no_mesin"] },
+      { title: "Harga", desc: "Asal kendaraan, status, dan harga", fields: ["sumber", "status", "modal", "harga_jual", "tanggal_masuk"] },
+      {
+        title: "Dokumen",
+        desc: "BPKB dan STNK",
+        fields: ["no_bpkb", "status_bpkb", "file_bpkb", "status_stnk", "file_stnk", "masa_berlaku_stnk"],
+      },
+      { title: "Foto", desc: "Foto pertama jadi foto utama di halaman Stok Kendaraan", fields: ["foto"] },
+    ],
     fields: [
       { name: "tnkb", label: "Plat (TNKB)", type: "text", required: true, list: true },
       { name: "merek", label: "Merek", type: "text", required: true, list: true },
@@ -89,9 +115,9 @@ export const resources: Resource[] = [
       { name: "no_rangka", label: "No. Rangka", type: "text", required: true },
       { name: "no_mesin", label: "No. Mesin", type: "text", required: true },
       { name: "sumber", label: "Sumber", type: "select", options: sumberKendaraan, required: true, list: true },
-      { name: "status", label: "Status", type: "select", options: statusKendaraan, required: true, list: true },
+      { name: "status", label: "Status", type: "select", options: statusKendaraan, required: true, list: true, createValue: "tersedia" },
       { name: "modal", label: "Modal", type: "money", required: true, list: true },
-      { name: "harga_jual", label: "Harga Jual", type: "money", list: true },
+      { name: "harga_jual", label: "Harga Jual", type: "money", list: true, hideOnCreate: true },
       { name: "no_bpkb", label: "No. BPKB", type: "text" },
       { name: "status_bpkb", label: "Status BPKB", type: "select", options: statusBpkb, required: true },
       {
@@ -110,13 +136,29 @@ export const resources: Resource[] = [
         help: "Foto/PDF STNK (maks 5 MB). Hanya muncul jika status STNK 'ada'.",
       },
       { name: "masa_berlaku_stnk", label: "Masa Berlaku STNK", type: "date" },
-      { name: "tanggal_masuk", label: "Tanggal Masuk", type: "date", list: true },
+      { name: "tanggal_masuk", label: "Tanggal Masuk", type: "date", list: true, createValue: hariIniJakarta },
+      {
+        name: "foto",
+        label: "Foto Kendaraan",
+        type: "images",
+        createOnly: true,
+        help: "Opsional, maks 10 foto. Foto otomatis dikecilkan sebelum diupload.",
+      },
     ],
   },
   {
     slug: "maintenance",
     title: "Maintenance",
     group: "Biaya",
+    steps: [
+      { title: "Tagihan", desc: "Kendaraan, mekanik, dan jumlah", fields: ["tanggal", "inventory_id", "mekanik_id", "nota", "jumlah"] },
+      { title: "Lampiran", desc: "Keterangan dan nota dari bengkel", fields: ["notes", "file_nota"] },
+      {
+        title: "Persetujuan",
+        desc: "Diisi owner saat membayar",
+        fields: ["status", "metode_bayar", "bukti_bayar", "catatan_owner"],
+      },
+    ],
     note: "Tagihan baru selalu berstatus 'menunggu'. Owner menyetujui setelah membayar dan wajib melampirkan bukti bayar. Tagihan yang sudah disetujui terkunci.",
     fields: [
       { name: "tanggal", label: "Tanggal", type: "date", list: true },
@@ -138,6 +180,10 @@ export const resources: Resource[] = [
     slug: "transaksi",
     title: "Transaksi",
     group: "Penjualan",
+    steps: [
+      { title: "Penjualan", desc: "Kendaraan, customer, dan sales", fields: ["tanggal", "inventory_id", "customer_id", "sales_id"] },
+      { title: "Harga", desc: "Harga, komisi, dan status", fields: ["harga_jual", "komisi", "metode", "status", "bukti_transaksi"] },
+    ],
     fields: [
       { name: "tanggal", label: "Tanggal", type: "date", list: true },
       { name: "inventory_id", label: "Kendaraan", type: "ref", ref: "inventory", required: true, list: true },
@@ -154,6 +200,7 @@ export const resources: Resource[] = [
     slug: "tukar_tambah",
     title: "Tukar Tambah",
     group: "Penjualan",
+    hideFromMenu: true, // tukar tambah dicatat lewat "+ Penjualan Baru"
     note: "Masukkan dulu mobil customer ke Stok Kendaraan (sumber = trade_in), lalu hubungkan di sini.",
     fields: [
       { name: "transaksi_id", label: "Transaksi", type: "ref", ref: "transaksi", required: true, list: true },
@@ -220,6 +267,10 @@ export const resources: Resource[] = [
     slug: "karyawan",
     title: "Karyawan",
     group: "Master",
+    steps: [
+      { title: "Data diri", desc: "Identitas karyawan", fields: ["nama", "jabatan", "no_hp", "nik", "alamat"] },
+      { title: "Kepegawaian", desc: "Masuk kerja, gaji, dan status", fields: ["tanggal_masuk", "gaji_pokok", "aktif"] },
+    ],
     roles: ["owner", "admin"],
     noCreate: true,
     noDelete: true,

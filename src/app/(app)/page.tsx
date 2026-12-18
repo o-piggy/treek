@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ type TrxRow = {
   harga_jual: number;
 };
 
-export default async function Dashboard() {
+async function Dashboard() {
   const supabase = await createClient();
   const user = await getCurrentUser();
   await connection();
@@ -175,8 +176,8 @@ export default async function Dashboard() {
       </section>
 
       <section className={`grid gap-4 sm:grid-cols-2 ${isManager ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-        <Tile href="/inventory" label="Stok tersedia" value={`${byStatus.tersedia.length} unit`} sub={`Nilai jual ${rp(nilaiStok)}${tanpaHarga ? ` · ${tanpaHarga} belum berharga` : ""}`} />
-        <Tile href="/inventory" label="Sedang booking" value={`${byStatus.booking.length} unit`} sub="Menunggu pelunasan" />
+        <Tile href="/stok?status=tersedia" label="Stok tersedia" value={`${byStatus.tersedia.length} unit`} sub={`Nilai jual ${rp(nilaiStok)}${tanpaHarga ? ` · ${tanpaHarga} belum berharga` : ""}`} />
+        <Tile href="/stok?status=booking" label="Sedang booking" value={`${byStatus.booking.length} unit`} sub="Menunggu pelunasan" />
         <Tile
           href="/maintenance"
           label="Tagihan servis menunggu owner"
@@ -186,7 +187,7 @@ export default async function Dashboard() {
           statusText="Perlu dibayar"
         />
         <Tile
-          href="/inventory"
+          href="/stok"
           label={`Stok lebih dari ${STOK_LAMA_HARI} hari`}
           value={`${stokLama.length} unit`}
           sub={stokLama.length ? "Pertimbangkan turun harga" : "Tidak ada stok lama"}
@@ -412,3 +413,5 @@ function StockBar({ parts }: { parts: { name: string; n: number; color: string }
     </div>
   );
 }
+
+export default denganMemuat(Dashboard);

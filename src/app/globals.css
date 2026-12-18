@@ -30,6 +30,13 @@
 
 body {
   color: var(--color-slate-900);
+  background: var(--color-slate-100); /* sama dengan kerangka aplikasi, supaya tidak ada pita warna lain */
+}
+
+/* Cegah efek tarik/pantul (overscroll) di tepi halaman. */
+html,
+body {
+  overscroll-behavior: none;
 }
 
 /*

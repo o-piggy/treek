@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { adminKeyTersedia, createAdminClient } from "@/lib/supabase/admin";
@@ -6,7 +7,7 @@ import { setAktif, ubahPengguna } from "./actions";
 
 const input = "rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm";
 
-export default async function PenggunaPage({
+async function PenggunaPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
@@ -120,3 +121,5 @@ export default async function PenggunaPage({
     </div>
   );
 }
+
+export default denganMemuat(PenggunaPage);

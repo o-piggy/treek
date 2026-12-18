@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, editableFields, getResource } from "@/lib/resources";
+import { normalizePlat } from "@/lib/plat";
+import { simpanFoto } from "@/lib/foto-server";
 
 /** `values`: isian terakhir user (selain file), dikembalikan saat gagal supaya form tidak kosong lagi. */
 export type FormState = { error?: string; field?: string; values?: Record<string, unknown> } | undefined;
@@ -34,12 +36,24 @@ export async function saveRecord(
   const fields = editableFields(resource, user.role);
   const submitted: Record<string, unknown> = {};
   for (const f of fields) {
-    if (f.type === "file") continue;
+    if (f.type === "file" || f.type === "images") continue;
     submitted[f.name] = f.type === "boolean" ? formData.get(f.name) === "on" : String(formData.get(f.name) ?? "");
   }
   const fail = (error: string, field?: string): FormState => ({ error, field, values: submitted });
 
   for (const field of fields) {
+    // Foto bukan kolom tabel; disimpan ke foto_kendaraan setelah data utama tersimpan (lihat bawah).
+    if (field.type === "images") continue;
+
+    // Data baru: field yang disembunyikan dari form tambah dibiarkan kosong (pakai default database).
+    if (isNew && field.hideOnCreate) continue;
+
+    // Data baru: field bernilai tetap (mis. status stok baru = tersedia) diisi server, bukan dari form.
+    if (isNew && field.createValue !== undefined) {
+      payload[field.name] = typeof field.createValue === "function" ? field.createValue() : field.createValue;
+      continue;
+    }
+
     // Field bersyarat (mis. File BPKB hanya jika status BPKB 'ada') dilewati bila syaratnya tidak terpenuhi.
     if (field.showWhen && String(formData.get(field.showWhen.field) ?? "") !== field.showWhen.equals) continue;
 
@@ -64,7 +78,9 @@ export async function saveRecord(
       continue;
     }
 
-    const raw = String(formData.get(field.name) ?? "").trim();
+    let raw = String(formData.get(field.name) ?? "").trim();
+    if (field.type === "text" || field.type === "textarea") raw = raw.toUpperCase(); // teks bebas selalu kapital
+    if (field.name === "tnkb") raw = normalizePlat(raw); // plat juga tanpa spasi
     if (raw === "") {
       if (field.required) return fail(`${field.label} wajib diisi.`, field.name);
       // Saat tambah data: kosong = pakai default database. Saat edit: kosongkan.
@@ -84,6 +100,21 @@ export async function saveRecord(
   if (error) return fail(error.message);
   if (!data || data.length === 0) {
     return fail("Data tidak tersimpan — tidak ditemukan atau Anda tidak punya akses.");
+  }
+
+  // Stok baru: simpan foto yang dipilih di langkah Foto.
+  const fotoField = fields.find((f) => f.type === "images");
+  if (isNew && slug === "inventory" && fotoField) {
+    const files = formData.getAll(fotoField.name).filter((f): f is File => f instanceof File && f.size > 0);
+    const newId = Number(data[0].id);
+    const fotoError = await simpanFoto(supabase, newId, files);
+    if (fotoError) {
+      // Data stok sudah tersimpan; arahkan ke halaman edit supaya foto bisa diupload ulang di sana.
+      revalidatePath("/inventory");
+      revalidatePath("/stok");
+      redirect(`/inventory/${newId}?foto_error=${encodeURIComponent(fotoError)}`);
+    }
+    revalidatePath("/stok");
   }
 
   revalidatePath(`/${slug}`);

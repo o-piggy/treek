@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -27,7 +28,7 @@ type Piutang = {
 
 const tgl = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString("id-ID", { dateStyle: "medium" });
 
-export default async function PiutangPage() {
+async function PiutangPage() {
   const user = await getCurrentUser();
   if (user?.role !== "owner" && user?.role !== "admin") {
     return <p className="text-slate-600">Halaman ini hanya untuk owner / admin.</p>;
@@ -164,3 +165,5 @@ function Stat({ label, value, sub, hero }: { label: string; value: string; sub?:
     </div>
   );
 }
+
+export default denganMemuat(PiutangPage);

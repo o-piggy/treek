@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ type TukarTambah = { id: number; appraisal: number; inventory: { id: number; mer
 
 const tgl = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString("id-ID", { dateStyle: "medium" });
 
-export default async function PenjualanDetail({
+async function PenjualanDetail({
   params,
   searchParams,
 }: {
@@ -241,3 +242,5 @@ function Row({ label, value, bold, muted }: { label: string; value: string; bold
     </div>
   );
 }
+
+export default denganMemuat(PenjualanDetail);

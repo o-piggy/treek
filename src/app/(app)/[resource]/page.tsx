@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -5,9 +6,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { canAccess, getResource, type Field, type Row } from "@/lib/resources";
 import { formatDateTime, formatMoney, loadRefOptions } from "@/lib/data";
 import { StatusBayar } from "@/components/StatusBayar";
+import { StatusBadge } from "@/components/StatusBadge";
 import { deleteRecord } from "./actions";
 
-export default async function ListPage({
+async function ListPage({
   params,
   searchParams,
 }: {
@@ -61,7 +63,7 @@ export default async function ListPage({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{resource.title}</h1>
+        <h1 className="text-2xl font-semibold">{resource.menuLabel ?? resource.title}</h1>
         {!resource.readOnly && !resource.noCreate && (
           <Link href={`/${slug}/new`} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
             + Tambah
@@ -251,20 +253,4 @@ function Cell({
   }
 }
 
-const badgeColors: Record<string, string> = {
-  tersedia: "bg-green-100 text-green-800",
-  booking: "bg-amber-100 text-amber-800",
-  terjual: "bg-slate-200 text-slate-700",
-  maintenance: "bg-orange-100 text-orange-800",
-  menunggu: "bg-amber-100 text-amber-800",
-  disetujui: "bg-green-100 text-green-800",
-  ditolak: "bg-red-100 text-red-800",
-  lunas: "bg-green-100 text-green-800",
-  batal: "bg-red-100 text-red-800",
-};
-
-function StatusBadge({ value }: { value: string }) {
-  const color = badgeColors[value];
-  if (!color) return <>{value}</>;
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>{value}</span>;
-}
+export default denganMemuat(ListPage);

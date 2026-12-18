@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizePlat } from "@/lib/plat";
 
 /** `values`: isian terakhir, dikembalikan saat gagal supaya form tidak kosong lagi. */
 export type PenjualanState = { error?: string; field?: string; values?: Record<string, string> } | undefined;
@@ -41,7 +42,10 @@ export async function buatPenjualan(
     ] as const;
     tukarTambah = {};
     for (const [key, label] of required) {
-      const value = text(formData, `tt_${key}`);
+      let value = text(formData, `tt_${key}`);
+      // Teks bebas selalu kapital (transmisi adalah nilai enum, jangan diubah).
+      if (["tnkb", "merek", "model", "warna", "no_rangka", "no_mesin"].includes(key)) value = value.toUpperCase();
+      if (key === "tnkb") value = normalizePlat(value); // plat juga tanpa spasi
       if (!value) return fail(`${label} mobil tukar tambah wajib diisi.`, `tt_${key}`);
       tukarTambah[key] = ["tahun", "kilometer", "appraisal"].includes(key) ? Number(value) : value;
     }

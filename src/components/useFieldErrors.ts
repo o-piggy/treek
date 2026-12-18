@@ -6,13 +6,14 @@ import type { ChangeEvent, FocusEvent, FormEvent } from "react";
 type Required = { name: string; label: string };
 type ServerState = { error?: string; field?: string } | undefined;
 
-export const invalidClass = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30";
+export const invalidClass = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/15";
 
 /**
- * Validasi field wajib di browser (saat keluar field & sebelum kirim) + tandai field yang ditolak server.
+ * Validasi field wajib di browser (saat keluar field, per langkah, & sebelum kirim) + tandai field yang ditolak server.
  * Syarat: tiap input punya `id` yang sama dengan `name`-nya (untuk MoneyInput, input tampilannya sudah begitu).
+ * `onInvalid(name)`: dipanggil dengan field bermasalah pertama (mis. untuk pindah ke langkah yang memuatnya).
  */
-export function useFieldErrors(state: ServerState, required: Required[]) {
+export function useFieldErrors(state: ServerState, required: Required[], onInvalid?: (name: string) => void) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [seen, setSeen] = useState(state);
   if (state !== seen) {
@@ -27,22 +28,32 @@ export function useFieldErrors(state: ServerState, required: Required[]) {
 
   const idOf = (e: { target: unknown }) => (e.target as HTMLInputElement).id;
 
+  /** Cek field wajib (semua, atau hanya `names`). Mengembalikan true jika semuanya terisi. */
+  const validate = (form: HTMLFormElement, names?: string[]) => {
+    const scope = names ? required.filter((r) => names.includes(r.name)) : required;
+    const found: Record<string, string> = {};
+    for (const r of scope) {
+      const el = form.elements.namedItem(r.name);
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) continue;
+      if (el.value.trim() === "") found[r.name] = `${r.label} wajib diisi.`;
+    }
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const r of scope) delete next[r.name];
+      return { ...next, ...found };
+    });
+    const first = scope.find((r) => found[r.name]);
+    if (!first) return true;
+    onInvalid?.(first.name);
+    // Tunggu render (langkah yang memuat field itu baru terlihat) baru fokus.
+    requestAnimationFrame(() => document.getElementById(first.name)?.focus());
+    return false;
+  };
+
   const formProps = {
     noValidate: true,
     onSubmit(e: FormEvent<HTMLFormElement>) {
-      const form = e.currentTarget;
-      const found: Record<string, string> = {};
-      for (const r of required) {
-        const el = form.elements.namedItem(r.name);
-        if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) continue;
-        if (el.value.trim() === "") found[r.name] = `${r.label} wajib diisi.`;
-      }
-      const first = required.find((r) => found[r.name]);
-      if (first) {
-        e.preventDefault();
-        setErrors(found);
-        document.getElementById(first.name)?.focus();
-      }
+      if (!validate(e.currentTarget)) e.preventDefault();
     },
     onBlur(e: FocusEvent<HTMLFormElement>) {
       const r = required.find((x) => x.name === idOf(e));
@@ -65,6 +76,7 @@ export function useFieldErrors(state: ServerState, required: Required[]) {
   return {
     errors,
     formProps,
+    validate,
     /** Error umum (bukan milik satu field) untuk banner di atas form. */
     banner: state?.error && !state.field ? state.error : undefined,
     /** Tambahkan gaya merah ke class input jika field-nya bermasalah. */

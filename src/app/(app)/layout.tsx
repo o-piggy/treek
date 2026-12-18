@@ -5,14 +5,27 @@ import { getCurrentUser } from "@/lib/auth";
 import { canAccess, resources } from "@/lib/resources";
 import { signOut } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SidebarGroup } from "@/components/SidebarGroup";
+import { SidebarShell } from "@/components/SidebarShell";
 
 const groups = ["Stok", "Penjualan", "Biaya", "Master", "Pengawasan"] as const;
+
+/**
+ * User untuk tampilan menu & header, di-cache per sesi (kunci = cookie login) dengan profil `default`
+ * (stale 5 menit) supaya bisa ikut App Shell dan pindah halaman terasa instan.
+ * Hanya untuk tampilan: server action & halaman tetap memeriksa izin lewat getCurrentUser() langsung.
+ */
+async function getMenuUser() {
+  "use cache: private";
+  return getCurrentUser();
+}
 
 // Kerangka layout statis; bagian yang membaca sesi login di-stream lewat <Suspense>.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-slate-100">
-      <aside className="w-60 shrink-0 border-r border-slate-200 bg-surface p-4">
+    // Desktop: kerangka setinggi layar, hanya <main> yang di-scroll (halaman tidak bisa ditarik ke atas/bawah).
+    <div className="flex min-h-screen bg-slate-100 lg:h-dvh lg:overflow-hidden">
+      <SidebarShell>
         <Link href="/" className="mb-6 block">
           <span className="text-xl font-bold">Treek</span>
           <span className="block text-xs text-slate-500">Manajemen Showroom</span>
@@ -20,10 +33,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<p className="px-2 text-sm text-slate-400">Memuat menu…</p>}>
           <Sidebar />
         </Suspense>
-      </aside>
+      </SidebarShell>
 
-      <div className="flex flex-1 flex-col">
-        <header className="flex min-h-[52px] items-center justify-end gap-4 border-b border-slate-200 bg-surface px-6 py-3 text-sm">
+      <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
+        <header className="flex min-h-[52px] items-center justify-end gap-3 border-b border-slate-200 bg-surface py-3 pl-14 pr-4 text-sm sm:gap-4 sm:pr-6 lg:pl-6">
           <ThemeToggle />
           <Suspense fallback={null}>
             <UserMenu />
@@ -32,7 +45,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <ProfileWarning />
         </Suspense>
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-4 sm:p-6 lg:overflow-y-auto lg:overscroll-none">
           <Suspense fallback={<p className="text-sm text-slate-500">Memuat data…</p>}>{children}</Suspense>
         </main>
       </div>
@@ -41,29 +54,42 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 async function Sidebar() {
-  const user = await getCurrentUser();
+  const user = await getMenuUser();
   if (!user) redirect("/login");
 
   return (
     <nav className="space-y-5 text-sm">
       <Link href="/" className="block rounded px-2 py-1.5 hover:bg-slate-100">Dashboard</Link>
       {(user.role === "owner" || user.role === "admin") && (
-        <div>
-          <p className="mb-1 px-2 text-xs font-semibold uppercase text-slate-400">Laporan</p>
+        <SidebarGroup id="Laporan" title="Laporan" hrefs={["/laporan", "/piutang"]}>
           <Link href="/laporan/laba" className="block rounded px-2 py-1.5 hover:bg-slate-100">
             Laba per Unit
           </Link>
           <Link href="/piutang" className="block rounded px-2 py-1.5 hover:bg-slate-100">
             Piutang
           </Link>
-        </div>
+        </SidebarGroup>
       )}
       {groups.map((group) => {
-        const items = resources.filter((r) => r.group === group && canAccess(r, user.role));
-        if (items.length === 0) return null;
+        const items = resources.filter((r) => r.group === group && !r.hideFromMenu && canAccess(r, user.role));
+        if (items.length === 0 && group !== "Stok") return null;
         return (
-          <div key={group}>
-            <p className="mb-1 px-2 text-xs font-semibold uppercase text-slate-400">{group}</p>
+          <SidebarGroup
+            key={group}
+            id={group}
+            title={group}
+            hrefs={[
+              ...items.map((r) => `/${r.slug}`),
+              ...(group === "Stok" ? ["/stok"] : []),
+              ...(group === "Penjualan" ? ["/penjualan"] : []),
+              ...(group === "Pengawasan" ? ["/pengguna"] : []),
+            ]}
+          >
+            {group === "Stok" && (
+              <Link href="/stok" className="block rounded px-2 py-1.5 hover:bg-slate-100">
+                Stok Kendaraan
+              </Link>
+            )}
             {group === "Penjualan" && (
               <Link href="/penjualan/new" className="block rounded px-2 py-1.5 font-medium text-link hover:bg-blue-50">
                 + Penjualan Baru
@@ -76,10 +102,10 @@ async function Sidebar() {
             )}
             {items.map((r) => (
               <Link key={r.slug} href={`/${r.slug}`} className="block rounded px-2 py-1.5 hover:bg-slate-100">
-                {r.title}
+                {r.menuLabel ?? r.title}
               </Link>
             ))}
-          </div>
+          </SidebarGroup>
         );
       })}
     </nav>
@@ -87,13 +113,13 @@ async function Sidebar() {
 }
 
 async function UserMenu() {
-  const user = await getCurrentUser();
+  const user = await getMenuUser();
   if (!user) return null;
   return (
     <>
-      <span>
-        {user.nama ?? user.email}
-        <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs uppercase text-slate-600">
+      <span className="min-w-0 truncate">
+        <span className="hidden sm:inline">{user.nama ?? user.email}</span>
+        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs uppercase text-slate-600 sm:ml-2">
           {user.role ?? "tanpa role"}
         </span>
       </span>
@@ -105,7 +131,7 @@ async function UserMenu() {
 }
 
 async function ProfileWarning() {
-  const user = await getCurrentUser();
+  const user = await getMenuUser();
   if (!user || user.role) return null;
   return (
     <p className="mx-6 mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

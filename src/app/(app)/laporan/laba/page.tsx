@@ -1,3 +1,4 @@
+import { denganMemuat } from "@/components/denganMemuat";
 import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ function geserBulan(bulan: string, n: number) {
 const persen = (v: number | null) =>
   v === null ? "—" : `${(v * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
 
-export default async function LaporanLabaPage({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
+async function LaporanLabaPage({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
   const { bulan: bulanParam } = await searchParams;
   const user = await getCurrentUser();
   if (user?.role !== "owner" && user?.role !== "admin") {
@@ -201,3 +202,5 @@ function Stat({ label, value, sub, negative, hero }: { label: string; value: str
     </div>
   );
 }
+
+export default denganMemuat(LaporanLabaPage);

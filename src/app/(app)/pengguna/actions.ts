@@ -32,7 +32,7 @@ export async function buatPengguna(_prev: PenggunaState, formData: FormData): Pr
 
   const email = text(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
-  const nama = text(formData, "nama");
+  const nama = text(formData, "nama").toUpperCase(); // nama & alamat selalu kapital
   const role = text(formData, "role");
   const noHp = text(formData, "no_hp");
 
@@ -74,7 +74,7 @@ export async function buatPengguna(_prev: PenggunaState, formData: FormData): Pr
       user_id: uid,
       no_hp: orNull(noHp),
       nik: orNull(text(formData, "nik")),
-      alamat: orNull(text(formData, "alamat")),
+      alamat: orNull(text(formData, "alamat").toUpperCase()),
       tanggal_masuk: orNull(text(formData, "tanggal_masuk")) ?? undefined,
       gaji_pokok: orNull(text(formData, "gaji_pokok")),
     })
@@ -105,7 +105,7 @@ export async function ubahPengguna(id: string, formData: FormData) {
   if (!owner) redirect(`/pengguna?error=${encodeURIComponent("Tidak diizinkan.")}`);
 
   const role = text(formData, "role");
-  const nama = text(formData, "nama");
+  const nama = text(formData, "nama").toUpperCase();
   if (!ROLES.includes(role)) redirect(`/pengguna?error=${encodeURIComponent("Role tidak valid.")}`);
   if (id === owner.id && role !== "owner") {
     redirect(`/pengguna?error=${encodeURIComponent("Anda tidak bisa menurunkan role akun sendiri.")}`);

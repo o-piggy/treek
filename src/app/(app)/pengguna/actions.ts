@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** `values`: isian terakhir (tanpa password) agar form tidak kosong lagi saat gagal. */
-export type PenggunaState = { error?: string; ok?: string; field?: string; values?: Record<string, string> } | undefined;
+export type PenggunaState = { error?: string; field?: string; values?: Record<string, string> } | undefined;
 
 const ROLES = ["owner", "admin", "sales", "karyawan"];
 const JABATAN: Record<string, string> = { owner: "owner", admin: "admin", sales: "sales", karyawan: "lainnya" };
@@ -24,7 +24,7 @@ async function ownerSaja() {
  * Gagal di tahap mana pun membatalkan tahap sebelumnya.
  */
 export async function buatPengguna(_prev: PenggunaState, formData: FormData): Promise<PenggunaState> {
-  if (!(await ownerSaja())) return { error: "Hanya owner yang bisa menambah karyawan." };
+  if (!(await ownerSaja())) return { error: "Hanya owner yang bisa menambah staf." };
 
   const values: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (typeof v === "string" && k !== "password") values[k] = v;
@@ -80,7 +80,7 @@ export async function buatPengguna(_prev: PenggunaState, formData: FormData): Pr
     })
     .select("id")
     .single();
-  if (kError || !k) return batal(`Data karyawan gagal dibuat: ${kError?.message}.`);
+  if (kError || !k) return batal(`Data staf gagal dibuat: ${kError?.message}.`);
 
   const { error: pError } = await admin.from("profiles").insert({ id: uid, nama, role, karyawan_id: k.id });
   if (pError) return batal(`Profil gagal dibuat: ${pError.message}.`, k.id);
@@ -97,8 +97,12 @@ export async function buatPengguna(_prev: PenggunaState, formData: FormData): Pr
 
   revalidatePath("/pengguna");
   revalidatePath("/karyawan");
-  return { ok: `${nama} (${email}) berhasil ditambahkan sebagai ${role}.` };
+  redirect(`/pengguna?ok=${encodeURIComponent(`${nama} (${email}) berhasil ditambahkan sebagai ${role}.`)}`);
 }
+
+/** Kembali ke halaman edit pengguna dengan pesan error. */
+const keEdit = (id: string, pesan: string): never =>
+  redirect(`/pengguna/${id}?error=${encodeURIComponent(pesan)}`);
 
 export async function ubahPengguna(id: string, formData: FormData) {
   const owner = await ownerSaja();
@@ -106,10 +110,9 @@ export async function ubahPengguna(id: string, formData: FormData) {
 
   const role = text(formData, "role");
   const nama = text(formData, "nama").toUpperCase();
-  if (!ROLES.includes(role)) redirect(`/pengguna?error=${encodeURIComponent("Role tidak valid.")}`);
-  if (id === owner.id && role !== "owner") {
-    redirect(`/pengguna?error=${encodeURIComponent("Anda tidak bisa menurunkan role akun sendiri.")}`);
-  }
+  if (!nama) keEdit(id, "Nama wajib diisi.");
+  if (!ROLES.includes(role)) keEdit(id, "Role tidak valid.");
+  if (id === owner.id && role !== "owner") keEdit(id, "Anda tidak bisa menurunkan role akun sendiri.");
 
   const admin = createAdminClient();
   const { data: profil } = await admin.from("profiles").select("role, karyawan_id").eq("id", id).single();
@@ -136,15 +139,14 @@ export async function ubahPengguna(id: string, formData: FormData) {
 
   revalidatePath("/pengguna");
   revalidatePath("/karyawan");
-  redirect(error ? `/pengguna?error=${encodeURIComponent(error.message)}` : "/pengguna");
+  if (error) keEdit(id, error.message);
+  redirect(`/pengguna?ok=${encodeURIComponent(`Data ${nama} disimpan.`)}`);
 }
 
 export async function setAktif(id: string, aktif: boolean) {
   const owner = await ownerSaja();
   if (!owner) redirect(`/pengguna?error=${encodeURIComponent("Tidak diizinkan.")}`);
-  if (id === owner.id) {
-    redirect(`/pengguna?error=${encodeURIComponent("Anda tidak bisa menonaktifkan akun sendiri.")}`);
-  }
+  if (id === owner.id) keEdit(id, "Anda tidak bisa menonaktifkan akun sendiri.");
 
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.updateUserById(id, {
@@ -157,5 +159,6 @@ export async function setAktif(id: string, aktif: boolean) {
 
   revalidatePath("/pengguna");
   revalidatePath("/karyawan");
-  redirect(error ? `/pengguna?error=${encodeURIComponent(error.message)}` : "/pengguna");
+  if (error) keEdit(id, error.message);
+  redirect(`/pengguna/${id}`);
 }

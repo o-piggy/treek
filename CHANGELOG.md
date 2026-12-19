@@ -1,5 +1,8 @@
 # Riwayat Versi Treek
 
+## v0.9.0 — 2026-12-19
+- **Popup detail kendaraan** di halaman Stok Kendaraan: klik kartu untuk melihat galeri foto, spesifikasi, harga & asal (modal hanya untuk owner/admin), serta dokumen **STNK** dan **BPKB** lengkap dengan status, masa berlaku / no. BPKB, dan pratinjau file (foto tampil langsung, PDF lewat tombol buka). Tombol **Edit data** menuju halaman edit. Data diambil saat popup dibuka (server action `detailKendaraan`).
+
 ## v0.8.0 — 2026-12-19
 - **Konfirmasi sebelum pindah halaman**: form tambah/edit yang sudah diisi tapi belum disimpan meminta konfirmasi saat menu, breadcrumb, atau tombol Batal diklik; refresh/tutup tab memunculkan peringatan browser. Dipasang lewat `JagaPerubahan` di layout dan atribut `data-jaga` pada form.
 - **Dashboard role staf** hanya menampilkan status kendaraan (tersedia, booking, maintenance, stok lama, komposisi, STNK). Omzet, grafik penjualan, nilai stok, dan tagihan servis disembunyikan, dan datanya tidak diambil.

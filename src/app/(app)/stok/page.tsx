@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/data";
 import { normalizePlat } from "@/lib/plat";
 import { srcFoto } from "@/lib/foto";
 import { StatusBadge } from "@/components/StatusBadge";
+import { DetailKendaraanPopup } from "@/components/DetailKendaraanPopup";
 
 type Mobil = {
   id: number;
@@ -188,9 +189,10 @@ function KartuMobil({ mobil: m, foto, umur }: { mobil: Mobil; foto?: string; umu
   ].filter(Boolean);
 
   return (
-    <Link
-      href={`/inventory/${m.id}`}
-      className="group block overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30"
+    <DetailKendaraanPopup
+      id={m.id}
+      label={`${m.merek} ${m.model} (${m.tnkb})`}
+      className="group block w-full cursor-pointer overflow-hidden text-left rounded-xl border border-slate-200 bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
         {foto ? (
@@ -242,7 +244,7 @@ function KartuMobil({ mobil: m, foto, umur }: { mobil: Mobil; foto?: string; umu
           )}
         </div>
       </div>
-    </Link>
+    </DetailKendaraanPopup>
   );
 }
 

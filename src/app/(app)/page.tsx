@@ -60,6 +60,9 @@ async function Dashboard() {
 
   const isManager = user?.role === "owner" || user?.role === "admin";
   const isOwner = user?.role === "owner";
+  // Staf hanya melihat status kendaraan: tanpa omzet, nilai stok, tagihan, laba, atau piutang.
+  const isStaf = user?.role === "staf";
+  const kosong = <T,>() => Promise.resolve({ data: [] as T[], error: null });
   const today = todayJakarta();
   const months = lastMonths(today, 6);
   const bulanIni = months[5].key;
@@ -71,13 +74,15 @@ async function Dashboard() {
       .select("id, tnkb, merek, model, tahun, status, harga_jual, tanggal_masuk, masa_berlaku_stnk")
       .neq("status", "terjual")
       .limit(2000),
-    supabase
-      .from("transaksi")
-      .select("tanggal, harga_jual")
-      .neq("status", "batal")
-      .gte("tanggal", `${months[0].key}-01`)
-      .lte("tanggal", today),
-    supabase.from("maintenance").select("jumlah").eq("status", "menunggu"),
+    isStaf
+      ? kosong<TrxRow>()
+      : supabase
+          .from("transaksi")
+          .select("tanggal, harga_jual")
+          .neq("status", "batal")
+          .gte("tanggal", `${months[0].key}-01`)
+          .lte("tanggal", today),
+    isStaf ? kosong<{ jumlah: number }>() : supabase.from("maintenance").select("jumlah").eq("status", "menunggu"),
     isManager
       ? supabase.rpc("laba_per_unit", { p_dari: `${bulanIni}-01`, p_sampai: today })
       : Promise.resolve({ data: [] as { laba: number }[], error: null }),
@@ -153,6 +158,7 @@ async function Dashboard() {
       )}
 
       {/* Angka utama */}
+      {!isStaf && (
       <section className={`grid gap-4 ${isManager ? "lg:grid-cols-3" : ""}`}>
         <Link href="/transaksi" className={`rounded-lg border border-slate-200 bg-surface p-6 hover:border-slate-300 ${isManager ? "lg:col-span-2" : ""}`}>
           <p className="text-sm text-slate-500">Omzet penjualan {BULAN[m - 1]}</p>
@@ -174,10 +180,19 @@ async function Dashboard() {
           </Link>
         )}
       </section>
+      )}
 
       <section className={`grid gap-4 sm:grid-cols-2 ${isManager ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-        <Tile href="/stok?status=tersedia" label="Stok tersedia" value={`${byStatus.tersedia.length} unit`} sub={`Nilai jual ${rp(nilaiStok)}${tanpaHarga ? ` · ${tanpaHarga} belum berharga` : ""}`} />
+        <Tile
+          href="/stok?status=tersedia"
+          label="Stok tersedia"
+          value={`${byStatus.tersedia.length} unit`}
+          sub={isStaf ? "Siap dijual" : `Nilai jual ${rp(nilaiStok)}${tanpaHarga ? ` · ${tanpaHarga} belum berharga` : ""}`}
+        />
         <Tile href="/stok?status=booking" label="Sedang booking" value={`${byStatus.booking.length} unit`} sub="Menunggu pelunasan" />
+        {isStaf ? (
+          <Tile href="/stok?status=maintenance" label="Sedang maintenance" value={`${byStatus.maintenance.length} unit`} sub="Di bengkel / perbaikan" />
+        ) : (
         <Tile
           href="/maintenance"
           label="Tagihan servis menunggu owner"
@@ -186,6 +201,7 @@ async function Dashboard() {
           status={tagihan.length > 0 && isOwner ? "warning" : undefined}
           statusText="Perlu dibayar"
         />
+        )}
         <Tile
           href="/stok"
           label={`Stok lebih dari ${STOK_LAMA_HARI} hari`}
@@ -205,7 +221,8 @@ async function Dashboard() {
       </section>
 
       {/* Grafik */}
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className={`grid gap-4 ${isStaf ? "" : "lg:grid-cols-3"}`}>
+        {!isStaf && (
         <Card title="Penjualan 6 bulan terakhir" subtitle="Omzet per bulan (transaksi selain batal)" className="lg:col-span-2">
           {perBulan.every((d) => d.unit === 0) ? (
             <Empty text="Belum ada penjualan dalam 6 bulan terakhir." href="/penjualan/new" cta="Catat penjualan" />
@@ -213,6 +230,7 @@ async function Dashboard() {
             <SalesChart data={perBulan} />
           )}
         </Card>
+        )}
 
         <Card title="Komposisi stok" subtitle={`${inv.length} unit belum terjual`}>
           <StockBar

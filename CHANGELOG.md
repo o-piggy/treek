@@ -1,5 +1,11 @@
 # Riwayat Versi Treek
 
+## v0.8.0 — 2026-12-19
+- **Konfirmasi sebelum pindah halaman**: form tambah/edit yang sudah diisi tapi belum disimpan meminta konfirmasi saat menu, breadcrumb, atau tombol Batal diklik; refresh/tutup tab memunculkan peringatan browser. Dipasang lewat `JagaPerubahan` di layout dan atribut `data-jaga` pada form.
+- **Dashboard role staf** hanya menampilkan status kendaraan (tersedia, booking, maintenance, stok lama, komposisi, STNK). Omzet, grafik penjualan, nilai stok, dan tagihan servis disembunyikan, dan datanya tidak diambil.
+- **Maintenance**: owner tetap bisa mengedit tagihan yang sudah disetujui (dengan catatan di halaman edit, tercatat di Audit Log); hapus tetap diblokir. Role lain hanya melihat ikon 🔒. Fitur "Ganti bukti" dari v0.7.0 dihapus karena sudah tercakup Edit (migrasi `maintenance_owner_bebas_edit_disetujui`).
+- **Staf & sales nonaktif tidak ditampilkan** di menu Staf dan Sales (aktifkan lagi lewat menu Pengguna). Status aktif sales kini otomatis mengikuti status staf (trigger `sinkron_aktif_sales`, migrasi `sales_aktif_ikut_karyawan`).
+
 ## v0.7.0 — 2026-12-19
 - **Data diri staf**: di halaman edit staf, owner bisa mengubah **NIK** (16 digit), **alamat**, dan menambah **foto KTP** (opsional). Foto dikecilkan di browser; file lama dihapus saat diganti. Foto KTP hanya bisa dibuka owner (`/api/file` menolak path `ktp/` untuk role lain). Database: kolom `karyawan.foto_ktp` (migrasi `karyawan_add_foto_ktp`).
 - **Role `karyawan` diganti `staf`** (enum `role_enum` di-rename, migrasi `role_enum_rename_karyawan_ke_staf`). Kolom Jabatan dihapus dari daftar Pengguna; jabatan tetap otomatis mengikuti role.

@@ -6,6 +6,7 @@ import { signOut } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SidebarGroup } from "@/components/SidebarGroup";
 import { SidebarShell } from "@/components/SidebarShell";
+import { JagaPerubahan } from "@/components/JagaPerubahan";
 
 const groups = ["Stok", "Penjualan", "Biaya", "Master", "Pengawasan"] as const;
 
@@ -15,6 +16,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     // Desktop: kerangka setinggi layar, hanya <main> yang di-scroll (halaman tidak bisa ditarik ke atas/bawah).
     <div className="flex min-h-screen bg-slate-100 lg:h-dvh lg:overflow-hidden">
+      <JagaPerubahan />
       <SidebarShell>
         <Link href="/" className="mb-6 block">
           <span className="text-xl font-bold">Treek</span>

@@ -55,6 +55,7 @@ async function EditPenggunaPage({
 
       <form
         action={ubahPengguna.bind(null, id)}
+        data-jaga
         className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm sm:p-8"
       >
         <h2 className="text-lg font-semibold">Nama &amp; role</h2>
@@ -105,6 +106,7 @@ async function EditPenggunaPage({
 
       <form
         action={ubahDataDiri.bind(null, id)}
+        data-jaga
         className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm sm:p-8"
       >
         <h2 className="text-lg font-semibold">Data diri</h2>

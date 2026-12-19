@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { bolehLihat, canAccess, getResource, kolomSelect, type Field, type Row } from "@/lib/resources";
+import { bolehLihat, canAccess, getResource, kolomSelect, statusKunci, type Field, type Row } from "@/lib/resources";
 import { ambilRahasia, formatDateTime, formatMoney, loadRefOptions } from "@/lib/data";
 import { StatusBayar } from "@/components/StatusBayar";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -28,12 +28,11 @@ async function ListPage({
 
   const supabase = await createClient();
   const columns = resource.fields.filter((f) => f.list && bolehLihat(f, user?.role ?? null));
+  let query = supabase.from(slug).select(kolomSelect(resource));
+  // Staf & sales nonaktif tidak ditampilkan (bisa diaktifkan lagi dari menu Pengguna).
+  if (resource.sembunyikanNonaktif) query = query.eq("aktif", true);
   const [{ data, error }, refOptions] = await Promise.all([
-    supabase
-      .from(slug)
-      .select(kolomSelect(resource))
-      .order(resource.orderBy ?? "id", { ascending: false })
-      .limit(200),
+    query.order(resource.orderBy ?? "id", { ascending: false }).limit(200),
     loadRefOptions(columns),
   ]);
   let rows = (data ?? []) as unknown as Row[];
@@ -119,7 +118,7 @@ async function ListPage({
               </tr>
             )}
             {rows.map((row) => {
-              const locked = resource.lockReason?.(row) ?? null;
+              const { kunci: locked, tanpaHapus } = statusKunci(resource, row, user?.role ?? null);
               return (
                 <tr key={String(row.id)} className="hover:bg-slate-50">
                   <td className="px-3 py-2 text-slate-500">{String(row.id)}</td>
@@ -133,14 +132,9 @@ async function ListPage({
                   {!resource.readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {locked ? (
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="text-xs text-slate-500">🔒 {locked}</span>
-                          {slug === "maintenance" && user?.role === "owner" && (
-                            <Link href={`/maintenance/${row.id}/bukti`} className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
-                              Ganti bukti
-                            </Link>
-                          )}
-                        </div>
+                        <span title={locked} aria-label={locked} className="text-base">
+                          🔒
+                        </span>
                       ) : (
                         <div className="flex justify-end gap-2">
                           {slug === "transaksi" && (
@@ -151,7 +145,7 @@ async function ListPage({
                           <Link href={`/${slug}/${row.id}`} className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
                             Edit
                           </Link>
-                          {!resource.noDelete && (<form action={deleteRecord.bind(null, slug, String(row.id))}>
+                          {!resource.noDelete && !tanpaHapus && (<form action={deleteRecord.bind(null, slug, String(row.id))}>
                             <button className="rounded border border-red-300 px-2 py-1 text-xs text-red-600 hover:bg-red-50">
                               Hapus
                             </button>

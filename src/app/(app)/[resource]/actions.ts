@@ -7,7 +7,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { bolehLihat, canAccess, editableFields, getResource } from "@/lib/resources";
 import { normalizePlat } from "@/lib/plat";
 import { simpanFoto } from "@/lib/foto-server";
-import { adminKeyTersedia, createAdminClient } from "@/lib/supabase/admin";
 
 /** `values`: isian terakhir user (selain file), dikembalikan saat gagal supaya form tidak kosong lagi. */
 export type FormState = { error?: string; field?: string; values?: Record<string, unknown> } | undefined;
@@ -171,48 +170,4 @@ export async function deleteRecord(slug: string, id: string) {
   revalidatePath(`/${slug}`);
   if (["transaksi", "pembayaran", "tukar_tambah"].includes(slug)) revalidatePath("/", "layout");
   redirect(message ? `/${slug}?error=${encodeURIComponent(message)}` : `/${slug}`);
-}
-
-const BUKTI_TIPE = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-const BUKTI_MAKS_BYTE = 5 * 1024 * 1024;
-
-/**
- * Owner mengganti file bukti bayar tagihan maintenance yang sudah disetujui (mis. salah upload).
- * Database hanya mengizinkan kolom bukti_bayar yang berubah; perubahan tercatat di Audit Log.
- */
-export async function gantiBuktiBayar(id: string, formData: FormData) {
-  const balik = (pesan: string): never =>
-    redirect(`/maintenance/${id}/bukti?error=${encodeURIComponent(pesan)}`);
-
-  const user = await getCurrentUser();
-  if (user?.role !== "owner") balik("Hanya owner yang bisa mengganti bukti bayar.");
-
-  const file = formData.get("bukti_bayar");
-  if (!(file instanceof File) || file.size === 0) balik("Pilih file bukti bayar yang baru.");
-  const f = file as File;
-  if (!BUKTI_TIPE.includes(f.type)) balik("File harus JPG, PNG, WebP, atau PDF.");
-  if (f.size > BUKTI_MAKS_BYTE) balik("Ukuran file maksimal 5 MB.");
-
-  const supabase = await createClient();
-  const { data: lama } = await supabase.from("maintenance").select("status, bukti_bayar").eq("id", id).maybeSingle();
-  if (!lama) balik("Tagihan tidak ditemukan.");
-  if (lama!.status !== "disetujui") balik("Bukti bayar hanya bisa diganti di sini untuk tagihan yang sudah disetujui. Untuk tagihan lain, pakai tombol Edit.");
-
-  const path = `maintenance/${crypto.randomUUID()}/bukti_bayar-${safeFileName(f.name)}`;
-  const { error: upErr } = await supabase.storage.from("dokumen").upload(path, f, { contentType: f.type, upsert: false });
-  if (upErr) balik(`Upload gagal: ${upErr.message}`);
-
-  const { error } = await supabase.from("maintenance").update({ bukti_bayar: path }).eq("id", id);
-  if (error) {
-    if (adminKeyTersedia()) await createAdminClient().storage.from("dokumen").remove([path]);
-    balik(error.message);
-  }
-
-  // File lama dihapus dari storage (butuh kunci server; staf tidak punya hak hapus di bucket).
-  if (lama!.bukti_bayar && adminKeyTersedia()) {
-    await createAdminClient().storage.from("dokumen").remove([String(lama!.bukti_bayar)]);
-  }
-
-  revalidatePath("/maintenance");
-  redirect(`/maintenance?ok=${encodeURIComponent(`Bukti bayar tagihan #${id} sudah diganti.`)}`);
 }

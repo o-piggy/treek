@@ -92,6 +92,7 @@ export function RecordForm({ action, fields, steps, values: initialValues = {}, 
     <form
       ref={formRef}
       action={formAction}
+      data-jaga
       {...formProps}
       onChange={(e) => {
         formProps.onChange(e);

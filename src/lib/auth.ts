@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "owner" | "admin" | "sales" | "karyawan";
+export type Role = "owner" | "admin" | "sales" | "staf";
 
 export type CurrentUser = {
   id: string;

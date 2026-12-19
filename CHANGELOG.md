@@ -1,5 +1,12 @@
 # Riwayat Versi Treek
 
+## v0.7.0 — 2026-12-19
+- **Data diri staf**: di halaman edit staf, owner bisa mengubah **NIK** (16 digit), **alamat**, dan menambah **foto KTP** (opsional). Foto dikecilkan di browser; file lama dihapus saat diganti. Foto KTP hanya bisa dibuka owner (`/api/file` menolak path `ktp/` untuk role lain). Database: kolom `karyawan.foto_ktp` (migrasi `karyawan_add_foto_ktp`).
+- **Role `karyawan` diganti `staf`** (enum `role_enum` di-rename, migrasi `role_enum_rename_karyawan_ke_staf`). Kolom Jabatan dihapus dari daftar Pengguna; jabatan tetap otomatis mengikuti role.
+- **Modal kendaraan hanya untuk owner/admin**, dikunci sampai database: hak baca/ubah kolom `inventory.modal` dicabut dari akun login, owner/admin membaca dan mengubahnya lewat RPC `modal_kendaraan` dan `set_modal_kendaraan`. Semua role tetap bisa mengisi modal saat menambah stok. Kolom baru di `inventory` perlu di-GRANT select/update ke `authenticated` secara manual (migrasi `inventory_modal_hanya_owner_admin`).
+- **Ganti bukti bayar Maintenance**: owner bisa mengganti file bukti bayar pada tagihan yang sudah disetujui (salah upload) lewat tombol **Ganti bukti**. Hanya kolom bukti bayar yang boleh berubah, tercatat di Audit Log, file lama dihapus (migrasi `maintenance_owner_ganti_bukti_bayar`).
+- Tampilan: badge role di halaman Pengguna kontras di mode gelap.
+
 ## v0.6.1 — 2026-12-18
 - **Menu Pengguna** dipecah jadi halaman sendiri: daftar read-only, tombol **+ Tambah Staf** membuka `/pengguna/new`, dan tombol Edit membuka `/pengguna/[id]` (ubah nama & role, aktifkan/nonaktifkan akun). Peringatan muncul bila `SUPABASE_SERVICE_ROLE_KEY` belum diisi.
 - Istilah "karyawan" di tampilan diganti **"Staf"** (judul, tombol, label, catatan). Nama tabel, kolom, role, dan URL `/karyawan` tidak berubah.

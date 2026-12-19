@@ -43,3 +43,19 @@ export function formatDateTime(value: unknown) {
     timeStyle: "short",
   });
 }
+
+/**
+ * Nilai field rahasia (saat ini hanya modal kendaraan) untuk owner/admin, lewat RPC security definer
+ * karena kolomnya tidak bisa dibaca langsung. Mengembalikan Map id -> { kolom: nilai }.
+ */
+export async function ambilRahasia(
+  supabase: Awaited<ReturnType<typeof import("@/lib/supabase/server").createClient>>,
+  slug: string,
+  ids: (string | number)[],
+): Promise<Map<string, Record<string, unknown>>> {
+  const hasil = new Map<string, Record<string, unknown>>();
+  if (slug !== "inventory" || ids.length === 0) return hasil;
+  const { data } = await supabase.rpc("modal_kendaraan", { p_ids: ids.map(Number) });
+  for (const r of (data ?? []) as { id: number; modal: number }[]) hasil.set(String(r.id), { modal: r.modal });
+  return hasil;
+}

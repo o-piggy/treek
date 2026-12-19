@@ -84,6 +84,7 @@ export function PenjualanForm({
     <form
       ref={formRef}
       action={action}
+      data-jaga
       {...formProps}
       onKeyDown={(e) => enterGoesNext(e, last, next)}
     >

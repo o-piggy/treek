@@ -47,9 +47,11 @@ export type Resource = {
   readOnly?: boolean; // tidak bisa tambah/edit/hapus
   noCreate?: boolean; // tidak bisa tambah dari menu ini (dibuat dari tempat lain)
   noDelete?: boolean; // tidak bisa dihapus dari menu ini
+  sembunyikanNonaktif?: boolean; // daftar hanya menampilkan baris aktif = true
   hideFromMenu?: boolean; // disembunyikan dari sidebar (halaman tetap ada, diakses dari tempat lain)
   menuLabel?: string; // nama di sidebar, judul halaman daftar & breadcrumb (default: title)
   lockReason?: (row: Row) => string | null;
+  ownerBebasKunci?: boolean; // baris terkunci (lockReason) tetap bisa diedit owner, tapi tidak bisa dihapus
   note?: string;
 };
 
@@ -176,6 +178,7 @@ export const resources: Resource[] = [
       { name: "disetujui_pada", label: "Disetujui Pada", type: "datetime", readOnly: true, list: true },
     ],
     lockReason: (r) => (r.status === "disetujui" ? "Sudah dibayar owner — terkunci" : null),
+    ownerBebasKunci: true,
   },
   {
     slug: "transaksi",
@@ -252,20 +255,22 @@ export const resources: Resource[] = [
   },
   {
     slug: "sales",
+    sembunyikanNonaktif: true,
     title: "Sales",
     group: "Master",
     noCreate: true,
     noDelete: true,
-    note: "Sales adalah staf berrole sales. Data sales dibuat otomatis saat staf sales ditambahkan di menu Staf & Akun.",
+    note: "Sales adalah staf berrole sales. Data sales dibuat otomatis saat staf sales ditambahkan di menu Staf & Akun. Sales nonaktif tidak ditampilkan.",
     fields: [
       { name: "nama", label: "Nama", type: "text", required: true, list: true },
       { name: "whatsapp", label: "WhatsApp", type: "text", required: true, list: true },
       { name: "karyawan_id", label: "Staf", type: "ref", ref: "karyawan", list: true, help: "Hubungkan ke data staf (satu staf hanya untuk satu sales)" },
-      { name: "aktif", label: "Aktif", type: "boolean", list: true },
+      { name: "aktif", label: "Aktif", type: "boolean" },
     ],
   },
   {
     slug: "karyawan",
+    sembunyikanNonaktif: true,
     title: "Staf",
     group: "Master",
     steps: [
@@ -275,7 +280,7 @@ export const resources: Resource[] = [
     roles: ["owner", "admin"],
     noCreate: true,
     noDelete: true,
-    note: "Setiap staf wajib punya akun login (uid). Staf baru ditambahkan owner lewat menu Staf & Akun. Data gaji bersifat sensitif: hanya owner dan admin yang bisa melihat.",
+    note: "Setiap staf wajib punya akun login (uid). Staf baru ditambahkan owner lewat menu Staf & Akun. Data gaji bersifat sensitif: hanya owner dan admin yang bisa melihat. Staf nonaktif tidak ditampilkan; aktifkan lagi lewat menu Pengguna.",
     fields: [
       { name: "nama", label: "Nama", type: "text", required: true, list: true },
       { name: "jabatan", label: "Jabatan", type: "select", options: jabatan, required: true, list: true },
@@ -284,7 +289,7 @@ export const resources: Resource[] = [
       { name: "alamat", label: "Alamat", type: "textarea" },
       { name: "tanggal_masuk", label: "Tanggal Masuk", type: "date", list: true },
       { name: "gaji_pokok", label: "Gaji Pokok", type: "money", list: true },
-      { name: "aktif", label: "Aktif", type: "boolean", list: true },
+      { name: "aktif", label: "Aktif", type: "boolean" },
     ],
   },
   {
@@ -319,6 +324,17 @@ export const resources: Resource[] = [
 
 export function getResource(slug: string) {
   return resources.find((r) => r.slug === slug);
+}
+
+/**
+ * Status kunci sebuah baris untuk role tertentu.
+ * - kunci: alasan terkunci (tidak bisa diedit), atau null
+ * - tanpaHapus: baris bisa diedit tapi tidak bisa dihapus (owner pada baris terkunci)
+ */
+export function statusKunci(resource: Resource, row: Row, role: Role | null) {
+  const alasan = resource.lockReason?.(row) ?? null;
+  if (alasan && resource.ownerBebasKunci && role === "owner") return { kunci: null, tanpaHapus: true, alasan };
+  return { kunci: alasan, tanpaHapus: Boolean(alasan), alasan };
 }
 
 export function canAccess(resource: Resource, role: Role | null) {

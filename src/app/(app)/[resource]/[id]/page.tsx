@@ -2,7 +2,7 @@ import { denganMemuat } from "@/components/denganMemuat";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { bolehLihat, canAccess, editableFields, getResource, kolomSelect, type Row } from "@/lib/resources";
+import { bolehLihat, canAccess, editableFields, getResource, kolomSelect, statusKunci, type Row } from "@/lib/resources";
 import { ambilRahasia, loadRefOptions } from "@/lib/data";
 import { RecordForm } from "@/components/RecordForm";
 import { Breadcrumb } from "@/components/Breadcrumb";
@@ -38,7 +38,7 @@ async function EditPage({
     row = { ...row, ...(await ambilRahasia(supabase, slug, [id])).get(String(id)) };
   }
   const refOptions = await loadRefOptions(fields);
-  const locked = resource.lockReason?.(row) ?? null;
+  const { kunci: locked, alasan } = statusKunci(resource, row, user?.role ?? null);
 
   let foto: Foto[] | null = null;
   if (slug === "inventory") {
@@ -57,6 +57,12 @@ async function EditPage({
       <h1 className="text-2xl font-semibold sm:text-3xl">
         Edit {resource.title} <span className="text-slate-400">#{id}</span>
       </h1>
+      {!locked && alasan && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Data ini sudah disetujui dan terkunci untuk role lain. Sebagai owner Anda tetap bisa mengubahnya; setiap
+          perubahan tercatat di Audit Log.
+        </p>
+      )}
       {locked && (
         <p className="rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-700">🔒 {locked}</p>
       )}

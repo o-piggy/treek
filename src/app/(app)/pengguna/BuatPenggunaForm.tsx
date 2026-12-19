@@ -53,7 +53,7 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
   };
 
   return (
-    <form ref={formRef} action={action} {...formProps} onKeyDown={(e) => enterGoesNext(e, last, next)}>
+    <form ref={formRef} action={action} data-jaga {...formProps} onKeyDown={(e) => enterGoesNext(e, last, next)}>
       {banner && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{banner}</p>}
 
       <Stepper steps={LANGKAH.map((l) => l.title)} current={step} reached={reached} onSelect={setStep} />

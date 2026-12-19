@@ -24,6 +24,7 @@ export type Field = {
   ref?: string; // nama tabel tujuan untuk type "ref"
   list?: boolean; // tampil di tabel daftar
   ownerOnly?: boolean; // hanya owner yang bisa mengisi
+  rahasia?: boolean; // hanya owner/admin yang bisa melihat (daftar & form edit). Role lain masih bisa mengisi saat tambah data baru
   readOnly?: boolean; // hanya ditampilkan, tidak ada di form
   help?: string;
   showWhen?: { field: string; equals: string }; // tampil di form hanya jika field lain bernilai tertentu
@@ -116,7 +117,7 @@ export const resources: Resource[] = [
       { name: "no_mesin", label: "No. Mesin", type: "text", required: true },
       { name: "sumber", label: "Sumber", type: "select", options: sumberKendaraan, required: true, list: true },
       { name: "status", label: "Status", type: "select", options: statusKendaraan, required: true, list: true, createValue: "tersedia" },
-      { name: "modal", label: "Modal", type: "money", required: true, list: true },
+      { name: "modal", label: "Modal", type: "money", required: true, list: true, rahasia: true },
       { name: "harga_jual", label: "Harga Jual", type: "money", list: true, hideOnCreate: true },
       { name: "no_bpkb", label: "No. BPKB", type: "text" },
       { name: "status_bpkb", label: "Status BPKB", type: "select", options: statusBpkb, required: true },
@@ -323,6 +324,20 @@ export function getResource(slug: string) {
 export function canAccess(resource: Resource, role: Role | null) {
   if (!resource.roles) return true;
   return role !== null && resource.roles.includes(role);
+}
+
+/** Field `rahasia` hanya terlihat oleh owner/admin. */
+export const bolehLihat = (f: Field, role: Role | null) => !f.rahasia || role === "owner" || role === "admin";
+
+/**
+ * Kolom yang di-select untuk tabel daftar/edit. Tabel dengan field rahasia (inventory) tidak boleh
+ * memakai "*": kolom rahasia dicabut haknya di database dan hanya bisa dibaca lewat RPC
+ * (lihat ambilRahasia di lib/data.ts).
+ */
+export function kolomSelect(resource: Resource) {
+  if (!resource.fields.some((f) => f.rahasia)) return "*";
+  const kolom = resource.fields.filter((f) => !f.rahasia && f.type !== "images").map((f) => f.name);
+  return ["id", ...kolom].join(", ");
 }
 
 /** Field yang boleh diisi user dengan role tertentu. */

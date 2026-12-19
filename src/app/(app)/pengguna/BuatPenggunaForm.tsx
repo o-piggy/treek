@@ -67,8 +67,8 @@ export function BuatPenggunaForm({ disabled }: { disabled: boolean }) {
             <input id="password" name="password" type="password" autoComplete="new-password" className={c("password")} />
           </Field>
           <Field id="role" label="Role *" error={errors.role}>
-            <select id="role" name="role" defaultValue={v("role", "karyawan")} className={c("role")}>
-              <option value="karyawan">staf</option>
+            <select id="role" name="role" defaultValue={v("role", "staf")} className={c("role")}>
+              <option value="staf">staf</option>
               <option value="sales">sales</option>
               <option value="admin">admin</option>
               <option value="owner">owner</option>

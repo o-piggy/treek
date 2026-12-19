@@ -87,7 +87,10 @@ body {
   --color-orange-800: #fdc59c;
 
   --color-blue-50: #12223a;
+  --color-blue-100: #172c4d;
   --color-blue-800: #bcd6ff;
+  --color-purple-100: #2a1c45;
+  --color-purple-800: #d8c4ff;
 
   --viz-surface: #191919;
   --viz-ink-1: #efefef;
@@ -141,7 +144,10 @@ body {
     --color-orange-800: #fdc59c;
 
     --color-blue-50: #12223a;
+    --color-blue-100: #172c4d;
     --color-blue-800: #bcd6ff;
+    --color-purple-100: #2a1c45;
+    --color-purple-800: #d8c4ff;
 
     --viz-surface: #191919;
     --viz-ink-1: #efefef;

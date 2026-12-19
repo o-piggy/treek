@@ -8,8 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /** `values`: isian terakhir (tanpa password) agar form tidak kosong lagi saat gagal. */
 export type PenggunaState = { error?: string; field?: string; values?: Record<string, string> } | undefined;
 
-const ROLES = ["owner", "admin", "sales", "karyawan"];
-const JABATAN: Record<string, string> = { owner: "owner", admin: "admin", sales: "sales", karyawan: "lainnya" };
+const ROLES = ["owner", "admin", "sales", "staf"];
+const JABATAN: Record<string, string> = { owner: "owner", admin: "admin", sales: "sales", staf: "lainnya" };
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const orNull = (v: string) => (v === "" ? null : v);
 
@@ -161,4 +161,51 @@ export async function setAktif(id: string, aktif: boolean) {
   revalidatePath("/karyawan");
   if (error) keEdit(id, error.message);
   redirect(`/pengguna/${id}`);
+}
+
+const KTP_TIPE = ["image/jpeg", "image/png", "image/webp"];
+const KTP_MAKS_BYTE = 5 * 1024 * 1024;
+
+/** Owner mengubah NIK, alamat, dan foto KTP (opsional) milik staf. */
+export async function ubahDataDiri(id: string, formData: FormData) {
+  const owner = await ownerSaja();
+  if (!owner) redirect(`/pengguna?error=${encodeURIComponent("Tidak diizinkan.")}`);
+
+  const nik = text(formData, "nik");
+  const alamat = text(formData, "alamat").toUpperCase();
+  if (nik && !/^\d{16}$/.test(nik)) keEdit(id, "NIK harus 16 digit angka.");
+
+  const berkas = formData.get("foto_ktp");
+  const file = berkas instanceof File && berkas.size > 0 ? berkas : null;
+  if (file && !KTP_TIPE.includes(file.type)) keEdit(id, "Foto KTP harus JPG, PNG, atau WebP.");
+  if (file && file.size > KTP_MAKS_BYTE) keEdit(id, "Foto KTP maksimal 5 MB.");
+  const hapusFoto = formData.get("hapus_foto") === "on";
+
+  const admin = createAdminClient();
+  const { data: profil } = await admin.from("profiles").select("karyawan_id").eq("id", id).single();
+  if (!profil) redirect(`/pengguna?error=${encodeURIComponent("Profil tidak ditemukan.")}`);
+  const { data: lama } = await admin.from("karyawan").select("nama, foto_ktp").eq("id", profil.karyawan_id).single();
+
+  const patch: Record<string, string | null> = { nik: orNull(nik), alamat: orNull(alamat) };
+  if (file) {
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `ktp/${profil.karyawan_id}/${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await admin.storage.from("dokumen").upload(path, file, { contentType: file.type });
+    if (upErr) keEdit(id, `Upload foto KTP gagal: ${upErr.message}`);
+    patch.foto_ktp = path;
+  } else if (hapusFoto) {
+    patch.foto_ktp = null;
+  }
+
+  const { error } = await admin.from("karyawan").update(patch).eq("id", profil.karyawan_id);
+  if (error) {
+    if (file && patch.foto_ktp) await admin.storage.from("dokumen").remove([patch.foto_ktp]);
+    keEdit(id, error.message.includes("nik") ? "NIK sudah dipakai staf lain." : error.message);
+  }
+  // File KTP lama dibersihkan (service role boleh hapus, kebijakan bucket tidak menghalangi).
+  if (lama?.foto_ktp && (file || hapusFoto)) await admin.storage.from("dokumen").remove([lama.foto_ktp]);
+
+  revalidatePath("/pengguna");
+  revalidatePath("/karyawan");
+  redirect(`/pengguna?ok=${encodeURIComponent(`Data diri ${lama?.nama ?? "staf"} disimpan.`)}`);
 }

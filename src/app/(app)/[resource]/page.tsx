@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { canAccess, getResource, type Field, type Row } from "@/lib/resources";
-import { formatDateTime, formatMoney, loadRefOptions } from "@/lib/data";
+import { bolehLihat, canAccess, getResource, kolomSelect, type Field, type Row } from "@/lib/resources";
+import { ambilRahasia, formatDateTime, formatMoney, loadRefOptions } from "@/lib/data";
 import { StatusBayar } from "@/components/StatusBayar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { deleteRecord } from "./actions";
@@ -14,10 +14,10 @@ async function ListPage({
   searchParams,
 }: {
   params: Promise<{ resource: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; ok?: string }>;
 }) {
   const { resource: slug } = await params;
-  const { error: actionError } = await searchParams;
+  const { error: actionError, ok } = await searchParams;
   const resource = getResource(slug);
   if (!resource) notFound();
 
@@ -27,16 +27,21 @@ async function ListPage({
   }
 
   const supabase = await createClient();
-  const columns = resource.fields.filter((f) => f.list);
+  const columns = resource.fields.filter((f) => f.list && bolehLihat(f, user?.role ?? null));
   const [{ data, error }, refOptions] = await Promise.all([
     supabase
       .from(slug)
-      .select("*")
+      .select(kolomSelect(resource))
       .order(resource.orderBy ?? "id", { ascending: false })
       .limit(200),
     loadRefOptions(columns),
   ]);
-  const rows = (data ?? []) as Row[];
+  let rows = (data ?? []) as unknown as Row[];
+  // Field rahasia (modal) hanya untuk owner/admin, diambil lewat RPC.
+  if (columns.some((c) => c.rahasia)) {
+    const rahasia = await ambilRahasia(supabase, slug, rows.map((r) => r.id));
+    rows = rows.map((r) => ({ ...r, ...rahasia.get(String(r.id)) }));
+  }
 
   // Stok Kendaraan: owner/admin melihat biaya rekondisi & HPP per mobil.
   const showHpp = slug === "inventory" && (user?.role === "owner" || user?.role === "admin") && rows.length > 0;
@@ -72,6 +77,9 @@ async function ListPage({
       </div>
 
       {resource.note && <p className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">{resource.note}</p>}
+      {ok && (
+        <p role="status" className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{ok}</p>
+      )}
       {(actionError || error) && (
         <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {actionError ?? error?.message}
@@ -125,7 +133,14 @@ async function ListPage({
                   {!resource.readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {locked ? (
-                        <span className="text-xs text-slate-500">🔒 {locked}</span>
+                        <div className="flex items-center justify-end gap-2">
+                          <span className="text-xs text-slate-500">🔒 {locked}</span>
+                          {slug === "maintenance" && user?.role === "owner" && (
+                            <Link href={`/maintenance/${row.id}/bukti`} className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
+                              Ganti bukti
+                            </Link>
+                          )}
+                        </div>
                       ) : (
                         <div className="flex justify-end gap-2">
                           {slug === "transaksi" && (

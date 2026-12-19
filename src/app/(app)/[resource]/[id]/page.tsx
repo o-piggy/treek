@@ -2,8 +2,8 @@ import { denganMemuat } from "@/components/denganMemuat";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { canAccess, editableFields, getResource, type Row } from "@/lib/resources";
-import { loadRefOptions } from "@/lib/data";
+import { bolehLihat, canAccess, editableFields, getResource, kolomSelect, type Row } from "@/lib/resources";
+import { ambilRahasia, loadRefOptions } from "@/lib/data";
 import { RecordForm } from "@/components/RecordForm";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FotoManager, type Foto } from "@/components/FotoManager";
@@ -25,15 +25,18 @@ async function EditPage({
   if (!canAccess(resource, user?.role ?? null)) notFound();
 
   const supabase = await createClient();
-  const { data } = await supabase.from(slug).select("*").eq("id", id).maybeSingle();
+  const { data } = await supabase.from(slug).select(kolomSelect(resource)).eq("id", id).maybeSingle();
   if (!data) notFound();
-  const row = data as Row;
+  let row = data as unknown as Row;
 
   // Field khusus form tambah (mis. foto stok) tidak ikut di form edit; foto dikelola di kartu terpisah.
   // `createValue` bisa berupa fungsi (tidak bisa dikirim ke komponen browser) dan hanya dipakai saat tambah data.
   const fields = editableFields(resource, user?.role ?? null)
-    .filter((f) => !f.createOnly)
+    .filter((f) => !f.createOnly && bolehLihat(f, user?.role ?? null))
     .map((f) => ({ ...f, createValue: undefined }));
+  if (fields.some((f) => f.rahasia)) {
+    row = { ...row, ...(await ambilRahasia(supabase, slug, [id])).get(String(id)) };
+  }
   const refOptions = await loadRefOptions(fields);
   const locked = resource.lockReason?.(row) ?? null;
 

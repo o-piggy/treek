@@ -7,10 +7,10 @@ import { btnPrimary } from "@/components/FormWizard";
 import { KunciBelumAda } from "./KunciBelumAda";
 
 const roleColors: Record<string, string> = {
-  owner: "bg-purple-100 text-purple-800",
-  admin: "bg-blue-100 text-blue-800",
-  sales: "bg-amber-100 text-amber-800",
-  karyawan: "bg-slate-100 text-slate-700",
+  owner: "bg-orange-100 text-orange-800 ring-1 ring-current/30",
+  admin: "bg-blue-50 text-blue-800 ring-1 ring-current/30",
+  sales: "bg-amber-100 text-amber-800 ring-1 ring-current/30",
+  staf: "bg-slate-100 text-slate-700 ring-1 ring-current/30",
 };
 
 async function PenggunaPage({
@@ -27,7 +27,7 @@ async function PenggunaPage({
   const supabase = await createClient();
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, nama, role, karyawan:karyawan_id(jabatan, no_hp)")
+    .select("id, nama, role, karyawan:karyawan_id(no_hp)")
     .order("created_at");
 
   // email & status akun ada di auth.users, hanya terbaca lewat admin API
@@ -76,7 +76,6 @@ async function PenggunaPage({
               <th className="px-4 py-3">Nama</th>
               <th className="px-4 py-3">Email (uid)</th>
               <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Jabatan</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Aksi</th>
             </tr>
@@ -84,7 +83,6 @@ async function PenggunaPage({
           <tbody className="divide-y divide-slate-100">
             {(profiles ?? []).map((p) => {
               const info = authUsers.get(p.id);
-              const karyawan = Array.isArray(p.karyawan) ? p.karyawan[0] : p.karyawan;
               return (
                 <tr key={p.id}>
                   <td className="px-4 py-3 font-medium">
@@ -93,11 +91,10 @@ async function PenggunaPage({
                   </td>
                   <td className="px-4 py-3">{info?.email ?? <span className="text-slate-400">—</span>}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${roleColors[p.role] ?? roleColors.karyawan}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${roleColors[p.role] ?? roleColors.staf}`}>
                       {p.role}
                     </span>
                   </td>
-                  <td className="px-4 py-3">{karyawan?.jabatan ?? "—"}</td>
                   <td className="px-4 py-3">
                     {info?.banned ? (
                       <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">nonaktif</span>

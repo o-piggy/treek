@@ -91,7 +91,7 @@ async function ListPage({
             <tr>
               <th className="px-3 py-2">ID</th>
               {columns.map((c) => (
-                <th key={c.name} className="whitespace-nowrap px-3 py-2">{c.label}</th>
+                <th key={c.name} className="whitespace-nowrap px-3 py-2">{c.listLabel ?? c.label}</th>
               ))}
               {showBayar && (
                 <>

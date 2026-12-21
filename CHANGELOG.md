@@ -1,5 +1,11 @@
 # Riwayat Versi Treek
 
+## v0.9.1 — 2026-12-21
+- **Master Stok**: tabel daftar kini menampilkan kolom **STNK** dan **BPKB** (status dokumen). Judul kolom diatur lewat opsi baru `listLabel` di `resources.ts`; label di form tetap "Status STNK" / "Status BPKB".
+- **Lebih sedikit request ke Supabase**:
+  - `getCurrentUser()` memakai `getClaims()` (JWT diverifikasi lokal) sebagai ganti `getUser()`, sehingga tidak ada lagi request ke Supabase Auth di setiap navigasi.
+  - `/api/file` membuat signed URL berumur 1 jam dan redirect-nya di-cache browser 50 menit, jadi foto yang sama tidak diminta ulang setiap halaman dibuka. Foto KTP tetap 60 detik dan tidak di-cache.
+
 ## v0.9.0 — 2026-12-19
 - **Popup detail kendaraan** di halaman Stok Kendaraan: klik kartu untuk melihat galeri foto, spesifikasi, harga & asal (modal hanya untuk owner/admin), serta dokumen **STNK** dan **BPKB** lengkap dengan status, masa berlaku / no. BPKB, dan pratinjau file (foto tampil langsung, PDF lewat tombol buka). Tombol **Edit data** menuju halaman edit. Data diambil saat popup dibuka (server action `detailKendaraan`).
 

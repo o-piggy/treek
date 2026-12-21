@@ -23,6 +23,7 @@ export type Field = {
   options?: string[]; // untuk select (nilai enum)
   ref?: string; // nama tabel tujuan untuk type "ref"
   list?: boolean; // tampil di tabel daftar
+  listLabel?: string; // judul kolom di tabel daftar (default: label)
   ownerOnly?: boolean; // hanya owner yang bisa mengisi
   rahasia?: boolean; // hanya owner/admin yang bisa melihat (daftar & form edit). Role lain masih bisa mengisi saat tambah data baru
   readOnly?: boolean; // hanya ditampilkan, tidak ada di form
@@ -122,7 +123,9 @@ export const resources: Resource[] = [
       { name: "modal", label: "Modal", type: "money", required: true, list: true, rahasia: true },
       { name: "harga_jual", label: "Harga Jual", type: "money", list: true, hideOnCreate: true },
       { name: "no_bpkb", label: "No. BPKB", type: "text" },
-      { name: "status_bpkb", label: "Status BPKB", type: "select", options: statusBpkb, required: true },
+      // Urutan kolom daftar: STNK lalu BPKB. Urutan di form diatur oleh `steps`.
+      { name: "status_stnk", label: "Status STNK", listLabel: "STNK", type: "select", options: statusStnk, list: true },
+      { name: "status_bpkb", label: "Status BPKB", listLabel: "BPKB", type: "select", options: statusBpkb, required: true, list: true },
       {
         name: "file_bpkb",
         label: "File BPKB",
@@ -130,7 +133,6 @@ export const resources: Resource[] = [
         showWhen: { field: "status_bpkb", equals: "ada" },
         help: "Foto/PDF BPKB (maks 5 MB). Hanya muncul jika status BPKB 'ada'.",
       },
-      { name: "status_stnk", label: "Status STNK", type: "select", options: statusStnk },
       {
         name: "file_stnk",
         label: "File STNK",

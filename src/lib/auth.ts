@@ -12,18 +12,21 @@ export type CurrentUser = {
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
+  // getClaims memverifikasi JWT secara lokal (JWKS di-cache), tanpa request ke server Auth
+  // di setiap navigasi seperti getUser. Sesi sudah di-refresh oleh proxy.ts.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("nama, role")
-    .eq("id", data.user.id)
+    .eq("id", claims.sub)
     .maybeSingle();
 
   return {
-    id: data.user.id,
-    email: data.user.email ?? "",
+    id: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : "",
     nama: profile?.nama ?? null,
     role: (profile?.role as Role | undefined) ?? null,
   };

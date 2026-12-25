@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Treek – Dealership Management System
 
-## Getting Started
+Aplikasi web untuk mengelola showroom mobil bekas: stok kendaraan, penjualan, pembayaran, servis, dan laporan laba.
 
-First, run the development server:
+▶️ **[Tonton video demo](https://drive.google.com/file/d/14A8ekPgbGVQyd4pG7dQ1uZvPkTzQOsfJ/view?usp=drive_link)**
+
+## Menjalankan Project di Local
+
+Semuanya berjalan di komputer sendiri, termasuk database berisi data contoh. Tidak perlu akun Supabase atau Docker.
+
+**Yang dibutuhkan:** [Node.js](https://nodejs.org) 22 atau lebih baru, dan [Git](https://git-scm.com).
+
+### 1. Clone dan install
+
+```bash
+git clone https://github.com/o-piggy/treek.git
+cd treek
+npm install
+```
+
+### 2. Siapkan database lokal
+
+```bash
+cd lokal
+npm install
+npm run siapkan
+```
+
+Perintah terakhir menjalankan semua file SQL di `lokal/migrations/`, mengisi data contoh, lalu menampilkan **email dan password untuk login**. Akun yang sama tersimpan di `lokal/akun-uji.json`.
+
+### 3. Jalankan database
+
+Masih di folder `lokal`:
+
+```bash
+npm start
+```
+
+Tunggu sampai muncul `Backend lokal siap`, lalu biarkan terminal ini tetap terbuka.
+
+### 4. Buat file `.env.local`
+
+Buka terminal baru di folder utama `treek`, lalu salin pengaturan lokal:
+
+```bash
+# Windows (PowerShell)
+Copy-Item lokal/env.contoh .env.local
+
+# macOS / Linux
+cp lokal/env.contoh .env.local
+```
+
+> Kalau sudah punya `.env.local` untuk Supabase, simpan dulu salinannya karena perintah ini menimpanya.
+
+### 5. Jalankan aplikasi
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000) dan login dengan akun dari langkah 2. Mulai dari akun **owner** untuk melihat semua menu.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Menjalankan lagi lain waktu
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Cukup ulangi langkah 3 dan langkah 5.
 
-## Learn More
+### Kalau ada kendala
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Masalah | Solusi |
+| --- | --- |
+| Tidak bisa login | Pastikan terminal database (langkah 3) masih berjalan dan `.env.local` sudah dibuat, lalu jalankan ulang `npm run dev` |
+| Lupa password akun contoh | Lihat `lokal/akun-uji.json` |
+| Ingin kembali ke data awal | Hentikan database, hapus folder `lokal/data`, lalu ulangi langkah 2 mulai dari `npm run siapkan` |
+| Port 3000 sudah dipakai | Jalankan `npm run dev -- -p 3001`, lalu buka `http://localhost:3001` |

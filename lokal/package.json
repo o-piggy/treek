@@ -1,0 +1,14 @@
+{
+  "name": "treek-database-lokal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "siapkan": "node seed.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "jose": "6.3.1",
+    "sharp": "0.35.6"
+  }
+}
